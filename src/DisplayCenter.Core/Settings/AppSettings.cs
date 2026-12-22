@@ -1,4 +1,5 @@
 using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Overlay;
 
 namespace DisplayCenter.Core.Settings;
 
@@ -44,6 +45,10 @@ public sealed record AppSettings
     /// <summary>The user's hotkey assignments; empty means the defaults. See <see cref="HotkeyMap"/>.</summary>
     public IReadOnlyList<HotkeyEntry> Hotkeys { get; init; } = [];
 
+    public CrosshairSettings Crosshair { get; init; } = new();
+
+    public TimerSettings Timer { get; init; } = new();
+
     /// <summary>The same settings with every value forced into its valid range.</summary>
     public AppSettings Normalized() => this with
     {
@@ -53,5 +58,7 @@ public sealed record AppSettings
         BrightnessOffsets = (BrightnessOffsets ?? new Dictionary<string, int>())
             .ToDictionary(p => p.Key, p => Math.Clamp(p.Value, -100, 100)),
         Hotkeys = [.. (Hotkeys ?? []).Where(h => h is { Action: not null })],
+        Crosshair = (Crosshair ?? new CrosshairSettings()).Normalized(),
+        Timer = (Timer ?? new TimerSettings()).Normalized(),
     };
 }
