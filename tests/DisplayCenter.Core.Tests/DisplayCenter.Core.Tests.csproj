@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DisplayCenter.Core\DisplayCenter.Core.csproj" />
+    <ProjectReference Include="..\..\tools\DisplayCenter.Probe\DisplayCenter.Probe.csproj" />
   </ItemGroup>
 
   <ItemGroup>
