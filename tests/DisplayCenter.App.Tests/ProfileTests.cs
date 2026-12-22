@@ -1,0 +1,241 @@
+using DisplayCenter.App.ViewModels;
+using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Sessions;
+using Ids = DisplayCenter.Core.Features.FeatureCatalog.Ids;
+
+namespace DisplayCenter.App.Tests;
+
+public sealed class ProfileTests
+{
+    private static async Task<Harness> StartAsync()
+    {
+        var h = new Harness();
+        await h.ScanAsync();
+        return h;
+    }
+
+    private static Profile Make(Harness h, string id, uint brightness, uint contrast = 80) => new()
+    {
+        Id = id,
+        Name = id,
+        Monitors =
+        [
+            new MonitorProfile(h.Vg24.Managed.Id, "ASUS VG24V", new Dictionary<string, uint>
+            {
+                [Ids.Brightness] = brightness,
+                [Ids.Contrast] = contrast,
+            }),
+        ],
+    };
+
+    [Fact]
+    public async Task A_new_profile_holds_the_usual_settings_and_opening_the_editor_writes_nothing()
+    {
+        using var h = await StartAsync();
+        h.Main.ShowProfiles();
+        Assert.True(h.Model.Profiles.IsEmpty);
+
+        await h.Model.Profiles.NewAsync();
+        var editor = h.Model.Profiles.Editor!;
+
+        Assert.Equal(["ASUS VG27VQM", "ASUS VG24V"], editor.Monitors.Select(m => m.Name));
+        foreach (var monitor in editor.Monitors)
+        {
+            Assert.Equal(
+                [Ids.Brightness, Ids.Contrast, Ids.ColorPreset],
+                monitor.Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
+            Assert.DoesNotContain(monitor.Settings, s => s.FeatureId == Ids.Input);
+        }
+
+        editor.Monitors[0].Settings[0].SetValueFromUser(66);
+        editor.Name = " Night ";
+        editor.SaveCommand.Execute(null);
+
+        var saved = Assert.Single(h.Profiles.Profiles);
+        Assert.Equal("Night", saved.Name);
+        Assert.Equal(66u, saved.Monitors[0].Settings[Ids.Brightness]);
+        Assert.Null(h.Model.Profiles.Editor);
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
+    public async Task The_editor_explains_what_is_missing()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "Night", 10));
+        await h.Model.Profiles.NewAsync();
+        var editor = h.Model.Profiles.Editor!;
+
+        editor.Name = "night";
+        editor.SaveCommand.Execute(null);
+        Assert.Equal("Another profile already has this name.", editor.Error);
+
+        editor.Name = "Other";
+        foreach (var monitor in editor.Monitors)
+        {
+            monitor.SetIncludedFromUser(false);
+        }
+
+        editor.SaveCommand.Execute(null);
+        Assert.Equal("Tick at least one setting.", editor.Error);
+        Assert.Single(h.Profiles.Profiles);
+    }
+
+    [Fact]
+    public async Task Including_a_gain_takes_a_user_color_preset_along()
+    {
+        using var h = await StartAsync();
+        await h.Model.Profiles.NewAsync();
+        var monitor = h.Model.Profiles.Editor!.Monitors[0];
+        var preset = monitor.Settings.First(s => s.FeatureId == Ids.ColorPreset);
+        preset.SetIncludedFromUser(false);
+        Assert.False(monitor.HasHint);
+
+        monitor.Settings.First(s => s.FeatureId == Ids.RedGain).SetIncludedFromUser(true);
+
+        Assert.True(preset.IsIncluded);
+        Assert.Equal(0x0Bu, preset.Value);
+        Assert.Contains("user color preset", monitor.Hint, StringComparison.Ordinal);
+
+        preset.SetIncludedFromUser(false);
+        Assert.Contains("may be ignored", monitor.Hint, StringComparison.Ordinal);
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
+    public async Task Applying_is_quiet_on_success_and_marks_the_active_profile()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "dim", 5));
+        var item = Assert.Single(h.Model.Profiles.Items);
+        Assert.False(item.IsActive);
+
+        var report = await h.Model.Profiles.ApplyAsync("dim");
+        await h.SettleAsync();
+
+        Assert.True(report!.Succeeded);
+        Assert.Equal(5u, h.Demo.Vg24.CurrentValue(Vcp.Brightness));
+        Assert.Empty(h.Model.Profiles.ResultLines);
+        Assert.True(item.IsActive);
+        Assert.False(item.IsApplying);
+    }
+
+    [Fact]
+    public async Task What_did_not_stick_is_named()
+    {
+        using var h = await StartAsync();
+        h.Demo.Vg24.IgnoreWrites(Vcp.Contrast);
+        h.Profiles.Add(Make(h, "p", 50, contrast: 40));
+
+        await h.Model.Profiles.ApplyAsync("p");
+        await h.SettleAsync();
+
+        Assert.Equal(["Contrast on ASUS VG24V could not be set."], h.Model.Profiles.ResultLines);
+    }
+
+    [Fact]
+    public async Task Starting_another_profile_cancels_the_first()
+    {
+        using var h = await StartAsync();
+        h.Demo.Vg24.Latency = TimeSpan.FromMilliseconds(100);
+        h.Profiles.Add(Make(h, "a", 90, contrast: 10));
+        h.Profiles.Add(Make(h, "b", 35, contrast: 60));
+
+        var first = h.Model.Profiles.ApplyAsync("a");
+        var second = h.Model.Profiles.ApplyAsync("b");
+
+        Assert.Null(await first);
+        Assert.NotNull(await second);
+        h.Demo.Vg24.Latency = TimeSpan.Zero;
+        await h.SettleAsync();
+        Assert.Equal(35u, h.Demo.Vg24.CurrentValue(Vcp.Brightness));
+        Assert.Equal(60u, h.Demo.Vg24.CurrentValue(Vcp.Contrast));
+    }
+
+    [Fact]
+    public async Task Profiles_are_reordered_and_deleted_only_after_a_yes()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "a", 1));
+        h.Profiles.Add(Make(h, "b", 2));
+        h.Model.Shortcuts.RowFor(HotkeyAction.ApplyProfile("b"))
+            .Record(new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x79));
+
+        h.Model.Profiles.Items[1].MoveUpCommand.Execute(null);
+        Assert.Equal(["b", "a"], h.Profiles.Profiles.Select(p => p.Id));
+
+        h.Model.Profiles.Items[0].DeleteCommand.Execute(null);
+        Assert.True(h.Main.IsConfirming);
+        h.Main.CancelConfirmation();
+        Assert.Equal(2, h.Profiles.Profiles.Count);
+
+        h.Model.Profiles.Items[0].DeleteCommand.Execute(null);
+        h.Main.Confirmation!.ConfirmCommand.Execute(null);
+
+        Assert.Equal("a", Assert.Single(h.Profiles.Profiles).Id);
+        Assert.Null(h.Hotkeys.Get(HotkeyAction.ApplyProfile("b")));
+        Assert.DoesNotContain(h.Settings.Current.Hotkeys, e => e.Action == "apply-profile:b");
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
+    public async Task An_absent_monitor_is_named_and_survives_editing()
+    {
+        using var h = await StartAsync();
+        var gone = new MonitorProfile(
+            new MonitorId("DEL1234", "x"), "DELL U2723QE",
+            new Dictionary<string, uint> { [Ids.Brightness] = 40 });
+        h.Profiles.Add(Make(h, "p", 20) with { Monitors = [.. Make(h, "p", 20).Monitors, gone] });
+
+        Assert.Contains("DELL U2723QE (not connected): Brightness", h.Model.Profiles.Items[0].Summary,
+            StringComparison.Ordinal);
+        await h.Model.Profiles.EditAsync("p");
+        var editor = h.Model.Profiles.Editor!;
+        Assert.False(editor.Monitors.Single(m => m.Name == "DELL U2723QE").IsConnected);
+        Assert.False(editor.Monitors.Single(m => m.Name == "ASUS VG27VQM").IsIncluded);
+        editor.SaveCommand.Execute(null);
+
+        var saved = h.Profiles.Profiles[0];
+        Assert.Equal(2, saved.Monitors.Count);
+        Assert.Equal(40u, saved.Monitors.Single(m => m.Id == gone.Id).Settings[Ids.Brightness]);
+    }
+
+    [Fact]
+    public async Task A_profile_applied_while_linked_becomes_the_new_distance()
+    {
+        using var h = await StartAsync();
+        h.Monitors.SetLinkedFromUser(true);
+        var profile = Make(h, "p", 70) with
+        {
+            Monitors =
+            [
+                new MonitorProfile(h.Vg27.Managed.Id, "27", new Dictionary<string, uint> { [Ids.Brightness] = 40 }),
+                new MonitorProfile(h.Vg24.Managed.Id, "24", new Dictionary<string, uint> { [Ids.Brightness] = 70 }),
+            ],
+        };
+        h.Profiles.Add(profile);
+
+        await h.Model.Profiles.ApplyAsync("p");
+        await h.SettleAsync();
+
+        Assert.Equal(70, h.Monitors.LinkedLevel);
+        Assert.Equal(-30, h.Monitors.Offset(h.Vg27.Managed.Key));
+        Assert.Equal(0, h.Monitors.Offset(h.Vg24.Managed.Key));
+    }
+
+    [Fact]
+    public async Task Sharpness_moves_in_the_steps_the_monitor_lists()
+    {
+        using var h = await StartAsync();
+        var sharpness = Harness.Range(h.Vg27, Ids.Sharpness);
+        Assert.Equal([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], sharpness.Ticks);
+
+        sharpness.SetFromUser(34);
+        await h.SettleAsync();
+
+        Assert.Equal(30, sharpness.SliderValue);
+        Assert.Equal(30u, h.Demo.Vg27.CurrentValue(Vcp.Sharpness));
+    }
+}
