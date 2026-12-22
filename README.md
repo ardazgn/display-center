@@ -42,6 +42,20 @@ A profile is a named set of settings, such as brightness and color temperature f
 
 Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
 
+### Screen tools
+
+A crosshair and a timer that Display Center draws on the screen itself, so they work with any monitor. Both are off until you turn them on under **Screen tools** or in the tray menu. Clicks go through them and they never take the focus.
+
+- **Crosshair**: cross, dot, T, circle or circle with dot, in any color, with size, thickness, center gap, outline and opacity, at the center of the monitor you choose, with an offset in pixels. Sizes are physical pixels, so Windows scaling does not change them. On a screen with an even number of pixels, an even thickness (for a dot or circle, an even size) is exactly centered; an odd one is half a pixel off.
+- **Timer**: counts down or up, from 1 second to 24 hours, at one of nine places on a monitor. At the end it changes color and, if you like, plays a Windows sound. Time spent asleep counts. A running timer is not remembered after the app exits.
+
+Limits:
+
+- They are **not visible over exclusive full screen**. Set the game to borderless or windowed.
+- **Some games do not allow an external crosshair, and their anti-cheat may flag it.** Check the game's rules. Display Center does not hook, inject into or read other programs, and does not try to hide its windows from them or from screen capture; that is no promise that a game accepts them. A monitor's built-in crosshair is drawn by the monitor.
+- Another window that is also "always on top" can cover them for a few seconds.
+- If the chosen monitor is not connected, they appear on the primary one until it is back.
+
 ### Hotkeys
 
 | Default | Action |
@@ -50,7 +64,7 @@ Apply a profile from the Profiles page, the quick panel, the tray menu or a hotk
 | `Ctrl+Alt+PageUp` | Brightness up on all monitors |
 | `Ctrl+Alt+PageDown` | Brightness down on all monitors |
 
-You can change or remove these under **Settings**, and also assign hotkeys to "next profile", to each profile and to switching a monitor's input (which still asks before it switches). Ctrl+Alt is the same as AltGr, so a Ctrl+Alt combination that types a character on any of your keyboard layouts cannot be used, and a default that does is left out. A combination that another program already holds is reported beside its box.
+You can change or remove these under **Settings**, and also assign hotkeys to "next profile", to each profile, to switching a monitor's input (which still asks before it switches), and to the crosshair (on or off) and the timer (start or pause, reset, show or hide). Ctrl+Alt is the same as AltGr, so a Ctrl+Alt combination that types a character on any of your keyboard layouts cannot be used, and a default that does is left out. A combination that another program already holds is reported beside its box.
 
 Brightness hotkeys move every monitor by the brightness step (10 by default), keeping the difference between them. The first press after a pause reads the brightness again, so a change made with the monitor's buttons is taken into account.
 
@@ -154,7 +168,7 @@ Reports from other monitors are the way experimental settings become verified. O
 
 Your files are in `%APPDATA%\DisplayCenter`:
 
-- `settings.json`: your settings, including hotkeys. Linked brightness and input hotkeys identify monitors by model and serial number (or Windows device path).
+- `settings.json`: your settings, including hotkeys. Linked brightness and input hotkeys identify monitors by model and serial number (or Windows device path); a screen tool put on a particular monitor stores that monitor's Windows device path.
 - `profiles.json`: your profiles. **It contains the serial numbers (or device paths) of your monitors.**
 - `caps\`: the capabilities string of each monitor model.
 - `log.txt`: a small log. Monitors appear in it by model only.
@@ -194,7 +208,7 @@ Build output goes to `%USERPROFILE%\.build\display-center`, outside the source f
 
 Two environment variables help during development:
 
-- `DISPLAYCENTER_DEMO=1` uses simulated monitors and touches no hardware.
+- `DISPLAYCENTER_DEMO=1` uses simulated monitors and sends nothing to hardware. The screen tools still draw on your real screen.
 - `DISPLAYCENTER_DRY_RUN=1` uses the real monitors but sends no writes.
 
 ```powershell
