@@ -10,7 +10,11 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 
 | Quick panel | Monitor page |
 |---|---|
-| ![Quick panel with a brightness slider and an input selector for each monitor](docs/images/quick-panel.png) | ![Window showing the picture, color, input and sound settings of one monitor](docs/images/monitor-page.png) |
+| ![Quick panel with a brightness slider and an input selector for each monitor, and a button for each profile](docs/images/quick-panel.png) | ![Window showing the picture, color, input and sound settings of one monitor](docs/images/monitor-page.png) |
+
+| Profiles |
+|---|
+| ![Profiles page listing three profiles, each with its settings and a shortcut box](docs/images/profiles.png) |
 
 | Confirmation before switching inputs | Experimental ASUS settings |
 |---|---|
@@ -32,13 +36,31 @@ These use the standard DDC/CI codes, so they are not tied to a brand. Each one a
 - Model, connection, refresh rate, resolution and the raw capabilities string of each monitor
 - English and Turkish, light and dark themes, Windows high contrast
 
-Also:
+### Profiles
 
-- Profiles that save a set of settings and apply it again <!-- verify after merge -->
-- Global hotkeys, with a short on-screen confirmation <!-- verify after merge -->
-- Start with Windows <!-- verify after merge -->
-- Only one running copy at a time <!-- verify after merge -->
-- Automatic rescan when monitors are connected or removed, or the PC wakes up <!-- verify after merge -->
+A profile is a named set of settings, such as brightness and color temperature for the night. A new profile starts from what the monitors are set to now; you tick what it should change. Brightness, contrast and color temperature are ticked to begin with (and GameVisual mode, if experimental features are on). A profile never contains the input source.
+
+Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
+
+### Hotkeys
+
+| Default | Action |
+|---|---|
+| `Ctrl+Alt+D` | Open or close the quick panel |
+| `Ctrl+Alt+PageUp` | Brightness up on all monitors |
+| `Ctrl+Alt+PageDown` | Brightness down on all monitors |
+
+You can change or remove these under **Settings**, and also assign hotkeys to "next profile", to each profile and to switching a monitor's input (which still asks before it switches). Ctrl+Alt is the same as AltGr, so a Ctrl+Alt combination that types a character on any of your keyboard layouts cannot be used, and a default that does is left out. A combination that another program already holds is reported beside its box.
+
+Brightness hotkeys move every monitor by the brightness step (10 by default), keeping the difference between them. The first press after a pause reads the brightness again, so a change made with the monitor's buttons is taken into account.
+
+After a hotkey changes something, a short confirmation appears at the bottom of the screen where the mouse pointer is. It takes neither focus nor clicks, and you can turn it off under **Settings**.
+
+### Running in the background
+
+- **Start with Windows** is off until you turn it on under **Settings**. It starts the app in the notification area. If you disable it in Task Manager, the app leaves it disabled.
+- Only one copy runs per Windows user. Starting it again opens the quick panel of the running one, or the main window with `--show`.
+- The app looks for monitors again when the display setup changes, when a monitor is connected or removed, and after the PC wakes up or is unlocked. After waking or unlocking, it keeps asking monitors that are slow to answer for about half a minute.
 
 ### ASUS settings (experimental)
 
@@ -57,7 +79,7 @@ Any external monitor with working DDC/CI should be usable for the standard setti
 | ASUS VG27VQM | DisplayPort | yes | brightness, contrast |
 | ASUS VG24V | HDMI | yes | brightness, contrast |
 
-**Only brightness and contrast writes have been verified on real hardware.** Everything else, including input switching, is covered by tests against simulated monitors only. The raw readings of both monitors are in [docs/hardware](docs/hardware).
+**Only brightness and contrast writes have been verified on real hardware.** On both monitors each was written, read back and put back. Brightness was also changed on real hardware through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. Every other setting, including color temperature, input switching and all ASUS settings, has only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
 
 Laptop screens do not speak DDC/CI. Display Center changes their brightness through Windows (WMI) instead. **This has not been tested on a laptop.**
 
@@ -65,7 +87,7 @@ Laptop screens do not speak DDC/CI. Display Center changes their brightness thro
 
 You need Windows 11 on an x64 PC. You do not need to install .NET.
 
-1. Download `DisplayCenter-<version>-win-x64.zip` from the Releases page of this repository.
+1. Download `DisplayCenter-<version>-win-x64.zip` from the Releases page of this repository. It holds the app, its licence and the third-party notices.
 2. Optionally compare its hash with the `.sha256` file: `Get-FileHash .\DisplayCenter-<version>-win-x64.zip`
 3. Unzip it to a folder you want to keep it in. There is no installer.
 4. Run `DisplayCenter.exe`.
@@ -80,7 +102,14 @@ The app starts in the notification area, without opening a window. If you do not
 - Right-click it to open the main window, scan for monitors or exit.
 - `DisplayCenter.exe --show` also opens the main window at start.
 
-To remove the app, exit it, delete the files you unzipped and delete the folder listed under [Where settings live](#where-settings-live).
+To remove the app:
+
+1. Turn off **Start with Windows** under **Settings**, if you turned it on.
+2. Exit the app from the tray menu.
+3. Delete the files you unzipped.
+4. Delete the `%APPDATA%\DisplayCenter` folder (settings and profiles) and, if present, `%TEMP%\.net\DisplayCenter`.
+
+If you have already deleted the program, remove the `DisplayCenter` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` in Registry Editor.
 
 ## Turn on DDC/CI
 
@@ -100,7 +129,7 @@ Input switching has not been tested on real hardware yet.
 
 **Settings fail now and then.** Close ASUS DisplayWidget Center and other monitor control tools. Two programs talking to a monitor at once can cause errors. The app shows a warning while DisplayWidget is running.
 
-**Values are out of date after using the monitor's buttons.** The app reads the settings again when you open the quick panel or return to the window, at most once every ten seconds. You can also scan for monitors.
+**Values are out of date after using the monitor's buttons.** The app reads the settings again when you open the quick panel or return to the window, at most once every ten seconds, and reads brightness again when you start pressing a brightness hotkey. You can also scan for monitors.
 
 **Controls are missing or wrong after a firmware update.** The app remembers each model's capabilities string. Exit the app, delete the `caps` folder under `%APPDATA%\DisplayCenter` and start it again.
 
@@ -108,7 +137,7 @@ Input switching has not been tested on real hardware yet.
 
 ## Probe tool and monitor reports
 
-`DisplayCenter.Probe.exe`, included in the zip, is a command line tool that shows what a monitor reports. Without a command it only reads.
+`DisplayCenter.Probe.exe` is a command line tool that shows what a monitor reports. It is a separate download on the Releases page, `DisplayCenter.Probe-<version>-win-x64.zip`, with its own `.sha256` file. Without a command it only reads.
 
 ```powershell
 .\DisplayCenter.Probe.exe                    # list monitors and read their settings
@@ -123,22 +152,33 @@ Reports from other monitors are the way experimental settings become verified. O
 
 ## Where settings live
 
-Everything is in `%APPDATA%\DisplayCenter`:
+Your files are in `%APPDATA%\DisplayCenter`:
 
-- `settings.json`: your settings. When brightness is linked, it identifies each monitor by model and serial number (or Windows device path), so remove those before sharing the file.
+- `settings.json`: your settings, including hotkeys. Linked brightness and input hotkeys identify monitors by model and serial number (or Windows device path).
+- `profiles.json`: your profiles. **It contains the serial numbers (or device paths) of your monitors.**
 - `caps\`: the capabilities string of each monitor model.
 - `log.txt`: a small log. Monitors appear in it by model only.
 
-<!-- verify after merge -->
-<!-- Add the profiles file and the "start with Windows" registry entry to this section. -->
+Remove the serial numbers before you share `settings.json`, `profiles.json` or the `.bak` copies the app makes of a damaged one.
 
-The single-file program also unpacks a few Windows display libraries to `%TEMP%\.net\DisplayCenter`. Demo mode uses `%TEMP%\DisplayCenter-demo` instead of your settings.
+Outside that folder:
+
+- **Start with Windows** is the value `DisplayCenter` under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`. It exists only while the setting is on.
+- The single-file programs unpack a few libraries under `%TEMP%\.net`.
+- Demo mode uses `%TEMP%\DisplayCenter-demo` instead of your settings and does not touch the registry value.
 
 ## Privacy
 
 Display Center makes no network connections. It has no telemetry, no account and no update check.
 
-To do its work it reads the list of connected displays and their EDID data from Windows, the Windows theme setting, and the names of running processes (to warn about DisplayWidget).
+To do its work it reads:
+
+- the list of connected displays and their EDID data, and the monitors' settings over DDC/CI (or WMI for a laptop screen)
+- the Windows theme setting and your installed keyboard layouts (to check hotkeys)
+- the names of running processes (to warn about DisplayWidget)
+- its own **Start with Windows** entry
+
+It is told by Windows about its own hotkeys and about display, device, power and unlock events. It does not watch other key presses. It puts text on the clipboard only when you press **Copy**.
 
 ## Build from source
 
@@ -147,10 +187,10 @@ You need Windows and the .NET 10 SDK.
 ```powershell
 dotnet build DisplayCenter.slnx
 dotnet test --solution DisplayCenter.slnx
-powershell -ExecutionPolicy Bypass -File build\publish.ps1   # tests, self-contained exes, zip, SHA-256
+powershell -ExecutionPolicy Bypass -File build\publish.ps1   # tests, self-contained exes, two zips, SHA-256
 ```
 
-Build output goes to `%USERPROFILE%\.build\display-center`, outside the source folder; set `DISPLAYCENTER_ARTIFACTS` to change that. `publish.ps1` puts the package in `%USERPROFILE%\.build\display-center-publish` unless you pass `-Output`.
+Build output goes to `%USERPROFILE%\.build\display-center`, outside the source folder; set `DISPLAYCENTER_ARTIFACTS` to change that. `publish.ps1` puts the packages in `%USERPROFILE%\.build\display-center-publish` unless you pass `-Output`.
 
 Two environment variables help during development:
 
