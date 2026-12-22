@@ -24,10 +24,10 @@ internal sealed class HotkeyRouter(
                 togglePanel();
                 break;
             case HotkeyActionKind.BrightnessUp:
-                Step(1);
+                await StepAsync(1);
                 break;
             case HotkeyActionKind.BrightnessDown:
-                Step(-1);
+                await StepAsync(-1);
                 break;
             case HotkeyActionKind.NextProfile:
                 await ApplyAsync(store.Next()?.Id);
@@ -49,9 +49,9 @@ internal sealed class HotkeyRouter(
         }
     }
 
-    private void Step(int direction)
+    private async Task StepAsync(int direction)
     {
-        var now = monitors.StepBrightness(direction * settings.Current.BrightnessStep);
+        var now = await monitors.StepBrightnessAsync(direction * settings.Current.BrightnessStep);
         Show(
             Text["Feature.brightness"],
             now.Count == 0 ? Text["Hud.NoBrightness"] : null,

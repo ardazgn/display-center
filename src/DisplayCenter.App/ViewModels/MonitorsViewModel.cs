@@ -10,8 +10,14 @@ namespace DisplayCenter.App.ViewModels;
 /// <summary>The monitors and what concerns all of them: scanning, linked brightness, the conflict banner.</summary>
 internal sealed class MonitorsViewModel : ObservableObject
 {
+    /// <summary>A press this long after the previous one starts a new burst.</summary>
+    private static readonly TimeSpan BurstGap = TimeSpan.FromSeconds(2);
+
     private readonly ViewModelContext _context;
-    private readonly BrightnessStepper _stepper = new();
+    private readonly BrightnessStepper _stepper;
+    private readonly List<int> _waiting = [];
+    private Task<IReadOnlyList<(MonitorViewModel Monitor, int Percent)>>? _stepping;
+    private long? _lastStep;
     private int _level;
     private bool _conflict;
     private int _step;
@@ -19,6 +25,7 @@ internal sealed class MonitorsViewModel : ObservableObject
     public MonitorsViewModel(ViewModelContext context)
     {
         _context = context;
+        _stepper = new BrightnessStepper(context.Clock, BurstGap);
         RescanCommand = new AsyncRelayCommand(RescanAsync);
         context.Monitors.MonitorsChanged += (_, _) => Sync();
         context.Monitors.ValueChanged += (_, change) => OnValueChanged(change.Monitor.Key, change.FeatureId);
@@ -106,23 +113,78 @@ internal sealed class MonitorsViewModel : ObservableObject
         MoveLinked(level);
     }
 
+    /// <summary>How long the first press of a burst waits for the monitors to say where they are.</summary>
+    public TimeSpan BrightnessReadTimeout { get; set; } = TimeSpan.FromMilliseconds(400);
+
     /// <summary>
     /// Brightness up or down on every monitor, for the hotkeys: linked monitors move with the shared level,
-    /// others each on their own; either way they keep their distance.
+    /// others each on their own; either way they keep their distance. The first press of a burst reads the
+    /// brightness again first, since the monitor's own buttons may have changed it; presses that arrive during
+    /// that read are applied after it, in order. UI thread.
     /// </summary>
     /// <returns>What each monitor is now set to, in percent.</returns>
-    public IReadOnlyList<(MonitorViewModel Monitor, int Percent)> StepBrightness(int delta)
+    public Task<IReadOnlyList<(MonitorViewModel Monitor, int Percent)>> StepBrightnessAsync(int delta)
     {
-        if (IsLinked)
+        _waiting.Add(delta);
+        return _stepping is { IsCompleted: false } running ? running : _stepping = StepWaitingAsync();
+    }
+
+    private async Task<IReadOnlyList<(MonitorViewModel Monitor, int Percent)>> StepWaitingAsync()
+    {
+        if (_lastStep is not { } last || _context.Clock.GetElapsedTime(last) >= BurstGap)
         {
-            StepLinked(delta);
-        }
-        else
-        {
-            StepSeparately(delta);
+            await ReadBrightnessAsync();
         }
 
+        foreach (int delta in _waiting)
+        {
+            if (IsLinked)
+            {
+                StepLinked(delta);
+            }
+            else
+            {
+                StepSeparately(delta);
+            }
+        }
+
+        _waiting.Clear();
+        _lastStep = _context.Clock.GetTimestamp();
         return [.. Members.Select(m => (m.Monitor, m.Brightness.Percent!.Value))];
+    }
+
+    /// <summary>
+    /// Reads brightness, and nothing else, from every monitor that has it. A monitor that fails or is not done
+    /// within <see cref="BrightnessReadTimeout"/> keeps the value already known.
+    /// </summary>
+    private async Task ReadBrightnessAsync()
+    {
+        var members = Members.ToList();
+        try
+        {
+            string[] ids = [FeatureCatalog.Ids.Brightness];
+            await Task.WhenAll(members.Select(m => m.Monitor.Managed.Session.RefreshFeaturesAsync(ids)))
+                .WaitAsync(BrightnessReadTimeout);
+        }
+        catch (TimeoutException)
+        {
+            // A slow monitor must not hold up the keys; its late answer cannot overwrite what is asked next.
+        }
+        catch (Exception e) when (e is ObjectDisposedException or OperationCanceledException)
+        {
+            // A rescan closed the session meanwhile.
+        }
+        catch (Exception e)
+        {
+            _context.Log.Error("Reading brightness for a hotkey failed", e);
+        }
+
+        // The reports of the read may still be on their way to this thread.
+        foreach (var (monitor, _) in members)
+        {
+            monitor.Update(FeatureCatalog.Ids.Brightness);
+            Hook(monitor);
+        }
     }
 
     /// <summary>Brightness is about to change by other means: what the hotkeys asked for no longer counts.</summary>

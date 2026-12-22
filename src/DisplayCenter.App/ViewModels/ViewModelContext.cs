@@ -1,5 +1,6 @@
 using DisplayCenter.App.Localization;
 using DisplayCenter.App.Services;
+using DisplayCenter.Core.Timing;
 
 namespace DisplayCenter.App.ViewModels;
 
@@ -18,5 +19,8 @@ internal sealed record ViewModelContext(
     IClipboard Clipboard,
     Log Log)
 {
+    /// <summary>For telling a burst of hotkey presses from a later one.</summary>
+    public IClock Clock { get; init; } = SystemClock.Instance;
+
     public static Localizer Text => Localizer.Instance;
 }

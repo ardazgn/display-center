@@ -142,7 +142,10 @@ internal sealed class Harness : IDisposable
                 Clock = new InstantClock(),
             },
             Log.None);
-        Context = new ViewModelContext(Service, Settings, ui ?? Ui, new FakeProbe(), Clipboard, Log.None);
+        Context = new ViewModelContext(Service, Settings, ui ?? Ui, new FakeProbe(), Clipboard, Log.None)
+        {
+            Clock = Time,
+        };
         Profiles = new ProfileService(
             new ProfileStore(Path.Combine(_directory, "profiles.json")),
             Service,
@@ -157,6 +160,9 @@ internal sealed class Harness : IDisposable
     }
 
     public const string ExePath = @"C:\Apps\Display Center\DisplayCenter.exe";
+
+    /// <summary>Time as the view models see it: it passes only when a test says so.</summary>
+    public InstantClock Time { get; } = new();
 
     public AppModel Model { get; }
 

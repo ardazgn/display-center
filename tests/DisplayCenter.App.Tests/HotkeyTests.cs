@@ -2,9 +2,11 @@ using System.Windows.Input;
 using DisplayCenter.App.Controls;
 using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
+using DisplayCenter.Core.Ddc;
 using DisplayCenter.Core.Features;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Simulation;
 
 namespace DisplayCenter.App.Tests;
 
@@ -16,7 +18,14 @@ public sealed class HotkeyTests
     {
         public List<HudViewModel> Shown { get; } = [];
 
-        public void Show(HudViewModel content) => Shown.Add(content);
+        // Without a UI thread, presses that waited for the same read finish on several threads at once.
+        public void Show(HudViewModel content)
+        {
+            lock (Shown)
+            {
+                Shown.Add(content);
+            }
+        }
     }
 
     private sealed class Setup : IDisposable
@@ -227,6 +236,141 @@ public sealed class HotkeyTests
 
         Assert.Equal((40u, 65u), s.Brightness);
         Assert.Equal(65 - s.H.Monitors.LinkedLevel, s.H.Monitors.Offset(s.H.Vg24.Managed.Key));
+    }
+
+    [Fact]
+    public async Task The_first_press_starts_from_what_the_monitors_buttons_set()
+    {
+        using var s = await Setup.StartAsync();
+        s.H.Demo.Vg24.SetValue(Vcp.Brightness, 55, 100);
+        var reads = new System.Collections.Concurrent.ConcurrentQueue<byte>();
+        s.H.Demo.Vg24.OnCall = c =>
+        {
+            if (c.Operation == SimulatedOperation.Read)
+            {
+                reads.Enqueue(c.Code);
+            }
+        };
+
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+
+        Assert.Equal((40u, 65u), s.Brightness);
+        Assert.Equal([Vcp.Brightness], reads.Distinct());
+    }
+
+    [Fact]
+    public async Task Only_a_press_after_a_pause_reads_again()
+    {
+        using var s = await Setup.StartAsync();
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+        s.H.Demo.Vg24.SetValue(Vcp.Brightness, 70, 100);
+
+        // Still the same burst: what was asked for counts, not what the monitor says.
+        s.H.Time.Delay(TimeSpan.FromSeconds(1.9));
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+        Assert.Equal((50u, 40u), s.Brightness);
+
+        s.H.Demo.Vg24.SetValue(Vcp.Brightness, 70, 100);
+        s.H.Time.Delay(TimeSpan.FromSeconds(2.1));
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+        Assert.Equal((60u, 80u), s.Brightness);
+    }
+
+    [Fact]
+    public async Task Linked_keys_read_before_the_first_press_too()
+    {
+        using var s = await Setup.StartAsync();
+        s.H.Monitors.SetLinkedFromUser(true);
+        s.H.Demo.Vg24.SetValue(Vcp.Brightness, 55, 100);
+
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+
+        Assert.Equal((40u, 65u), s.Brightness);
+    }
+
+    [Fact]
+    public async Task Presses_during_a_slow_read_are_all_counted()
+    {
+        using var s = await Setup.StartAsync();
+        s.H.Monitors.BrightnessReadTimeout = TimeSpan.FromSeconds(30);
+        s.H.Demo.Vg27.SetValue(Vcp.Brightness, 5, 100);
+        using var slow = new SlowRead(s.H.Demo.Vg27);
+
+        var presses = new[]
+        {
+            HotkeyAction.BrightnessDown, HotkeyAction.BrightnessUp,
+            HotkeyAction.BrightnessUp, HotkeyAction.BrightnessUp,
+        }.Select(s.Router.RunAsync).ToList();
+
+        Assert.All(presses, p => Assert.False(p.IsCompleted));
+        Assert.Equal(0, s.H.WriteCount);
+        slow.Release();
+        await Task.WhenAll(presses).WaitAsync(TimeSpan.FromSeconds(30));
+        await s.H.SettleAsync();
+
+        // From the 5 read and 20, one after the other: down to -5 (shown as 0) and 10, then three up.
+        Assert.Equal((25u, 40u), s.Brightness);
+        Assert.Equal(1, slow.Reads);
+        Assert.Equal(4, s.Hud.Shown.Count);
+    }
+
+    [Fact]
+    public async Task A_monitor_too_slow_to_read_is_stepped_from_the_known_value()
+    {
+        using var s = await Setup.StartAsync();
+        s.H.Monitors.BrightnessReadTimeout = TimeSpan.FromMilliseconds(400);
+        s.H.Demo.Vg27.SetValue(Vcp.Brightness, 90, 100);
+        s.H.Demo.Vg24.SetValue(Vcp.Brightness, 55, 100);
+        using var slow = new SlowRead(s.H.Demo.Vg27);
+
+        await s.Router.RunAsync(HotkeyAction.BrightnessUp).WaitAsync(TimeSpan.FromSeconds(10));
+
+        // The slow one from the 30 last read, the other from what it has now.
+        Assert.Equal([40, 65], s.Hud.Shown[^1].Lines.Select(l => l.Percent));
+        slow.Release();
+        await s.H.SettleAsync();
+        Assert.Equal((40u, 65u), s.Brightness);
+        Assert.Equal(40u, s.H.Vg27.Brightness!.Value);
+    }
+
+    [Fact]
+    public async Task A_failed_read_does_not_stop_the_keys()
+    {
+        using var s = await Setup.StartAsync();
+        s.H.Demo.Vg24.OnCall = c =>
+        {
+            if (c.Operation == SimulatedOperation.Read)
+            {
+                throw new DdcException("No answer.");
+            }
+        };
+
+        await s.RunAsync(HotkeyAction.BrightnessUp);
+
+        Assert.Equal(30u, Assert.Single(s.H.Demo.Vg24.Writes).Value);
+    }
+
+    /// <summary>Holds the first brightness read of a monitor until released.</summary>
+    private sealed class SlowRead : IDisposable
+    {
+        private readonly ManualResetEventSlim _gate = new();
+        private int _reads;
+
+        public SlowRead(SimulatedMonitor monitor) => monitor.OnCall = c =>
+        {
+            if (c is { Operation: SimulatedOperation.Read, Code: Vcp.Brightness } && !_gate.IsSet)
+            {
+                Interlocked.Increment(ref _reads);
+                _gate.Wait(TimeSpan.FromSeconds(30));
+            }
+        };
+
+        public int Reads => Volatile.Read(ref _reads);
+
+        public void Release() => _gate.Set();
+
+        // Not disposing the event: the worker may still be coming out of it.
+        public void Dispose() => _gate.Set();
     }
 
     [Fact]
