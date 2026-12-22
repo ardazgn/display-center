@@ -85,6 +85,19 @@ public class FeatureCatalogTests
         Assert.Equal(FeatureAvailability.Available, FeatureCatalog.Evaluate(FeatureCatalog.Get(Ids.Brightness), 0xFE, 255));
     }
 
+    [Theory]
+    [InlineData("vcp(10(00 64))", 0)] // ends of a range
+    [InlineData("vcp(10(32))", 0)]
+    [InlineData("vcp(10(00 01))", 2)]
+    [InlineData("vcp(10(00 32 64))", 3)]
+    public void Only_a_real_set_of_values_restricts_a_range(string capabilities, int allowed)
+    {
+        var brightness = Assert.Single(
+            FeatureCatalog.Discover(CapabilitiesParser.Parse(capabilities), isAsus: false));
+
+        Assert.Equal(allowed, brightness.AllowedValues.Count);
+    }
+
     private static IReadOnlyList<EnumOption> Options(string capabilities, string id) =>
         FeatureCatalog.Discover(CapabilitiesParser.Parse(capabilities), isAsus: true)
             .Single(f => f.Definition.Id == id).Options;

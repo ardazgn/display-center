@@ -217,9 +217,10 @@ public static class FeatureCatalog
             return [];
         }
 
-        // A single listed value would leave nothing to choose, so it cannot be meant as the set of values.
+        // One value would leave nothing to choose, and two that are far apart are more likely the ends of the
+        // range than the only two settings. Neither is taken as the set of values.
         uint[] values = [.. listed.Select(v => (uint)v).Distinct().Order()];
-        return values.Length > 1 ? values : [];
+        return values.Length > 2 || (values.Length == 2 && values[1] - values[0] == 1) ? values : [];
     }
 
     private static EnumOption[] Options(string featureId, params (int Value, string Name)[] options) =>
