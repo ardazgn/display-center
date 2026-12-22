@@ -28,6 +28,18 @@ View -> ViewModel -> MonitorSession -> DdcWorker -> ResilientChannel -> GuardedC
 - `MonitorSession` is thread safe. It raises `ValueChanged` on the caller's thread or on the worker, so handlers post to the UI thread and then read the current snapshot.
 - View models live on the UI thread. Enumerating, opening and closing monitors happens off it.
 
+## Screen tools
+
+The crosshair and the timer are drawn by the app itself and involve no DDC/CI.
+
+- `Core/Overlay` holds what needs no UI: settings and their limits, centring and the nine places, the crosshair drawn pixel by pixel, and `CountdownTimer`.
+- The timer keeps only a start time and reads `IElapsedClock` when asked. The real clock is `QueryInterruptTime`, which is monotonic and includes sleep and hibernation.
+- `ScreenToolsViewModel` owns the settings and the running timer. `OverlayPresenter` turns them into windows: one `OverlaySlot` per tool, which has a window only while the tool is on and redraws only when its key (settings, text, screen) changes.
+- `OverlayWindow` is a plain layered window that is handed a `PixelImage` with a position and size in physical pixels (`UpdateLayeredWindow`). It is not a WPF window, so scaling never resamples the picture.
+- Screens are read again on display, device, resume and unlock messages and on `WM_DPICHANGED`. A chosen monitor is stored by its device path; while it is away the primary monitor is used.
+
+For another overlay (such as a frame counter): give it settings with an `OverlayPlacement`, a slot in `OverlayPresenter` that renders its picture (`TimerImage` draws text on a panel), and a card built from the row view models in `ViewModels/OverlayParts.cs`, whose templates are in `Views/OverlayTemplates.xaml`.
+
 ## Safety
 
 - `WritePolicy` is default deny. A VCP code can be written only if it is listed there, within its value range. Manufacturer codes are writable only on ASUS monitors. Resets, power mode, OSD language, OSD key presses and the toggle registers are not listed, and nothing can add them at run time.

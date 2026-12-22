@@ -1,0 +1,90 @@
+<UserControl x:Class="DisplayCenter.App.Views.ScreenToolsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:DisplayCenter.App.Controls"
+             xmlns:l="clr-namespace:DisplayCenter.App.Localization"
+             xmlns:v="clr-namespace:DisplayCenter.App.Views"
+             Focusable="False">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <v:OverlayTemplates />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Style="{StaticResource HeadingText}" FontSize="18" Text="{l:Loc Nav.Tools}"
+                   AutomationProperties.HeadingLevel="Level1" />
+        <TextBlock Style="{StaticResource MutedText}" Text="{l:Loc Tools.Intro}" />
+
+        <!-- Crosshair -->
+        <Border Style="{StaticResource Card}" Padding="0,10" Margin="0,16,0,0" DataContext="{Binding Crosshair}">
+            <StackPanel>
+                <c:UserToggle Margin="16,2" Model="{Binding IsOn, Mode=OneWay}" UserToggled="OnCrosshairToggled"
+                              AutomationProperties.Name="{l:Loc Tools.Crosshair}">
+                    <TextBlock Style="{StaticResource HeadingText}" FontSize="15" Text="{l:Loc Tools.Crosshair}"
+                               AutomationProperties.HeadingLevel="Level2" />
+                </c:UserToggle>
+                <TextBlock Style="{StaticResource MutedText}" Margin="16,2,16,8" Text="{l:Loc Tools.CrosshairNote}" />
+                <v:OverlayPreview Height="112" Margin="16,0,16,8" Image="{Binding Preview, Mode=OneWay}"
+                                  AutomationProperties.Name="{l:Loc Tools.Preview}" />
+
+                <ContentControl Content="{Binding Shape}" Focusable="False" />
+                <ContentControl Content="{Binding Color}" Focusable="False" />
+                <ContentControl Content="{Binding Size}" Focusable="False" />
+                <ContentControl Content="{Binding Thickness}" Focusable="False" />
+                <ContentControl Content="{Binding Gap}" Focusable="False" />
+                <ContentControl Content="{Binding Outline}" Focusable="False" />
+                <ContentControl Content="{Binding OutlineThickness}" Focusable="False" />
+                <ContentControl Content="{Binding Opacity}" Focusable="False" />
+                <ContentControl Content="{Binding Monitor}" Focusable="False" />
+                <ContentControl Content="{Binding OffsetX}" Focusable="False" />
+                <ContentControl Content="{Binding OffsetY}" Focusable="False" />
+                <TextBlock Style="{StaticResource MutedText}" Margin="16,4,16,8" Text="{l:Loc Tools.CenterNote}" />
+                <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False" />
+            </StackPanel>
+        </Border>
+
+        <!-- Timer -->
+        <Border Style="{StaticResource Card}" Padding="0,10" Margin="0,16,0,0" DataContext="{Binding Timer}">
+            <StackPanel>
+                <c:UserToggle Margin="16,2,16,8" Model="{Binding IsVisible, Mode=OneWay}" UserToggled="OnTimerShown"
+                              AutomationProperties.Name="{l:Loc Tools.Timer}"
+                              AutomationProperties.HelpText="{l:Loc Tools.Show}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource HeadingText}" FontSize="15" Text="{l:Loc Tools.Timer}"
+                                   AutomationProperties.HeadingLevel="Level2" />
+                        <TextBlock Style="{StaticResource MutedText}" Text="{l:Loc Tools.Show}" />
+                    </StackPanel>
+                </c:UserToggle>
+                <v:OverlayPreview Height="112" Margin="16,0,16,8" Timer="{Binding Look, Mode=OneWay}"
+                                  AutomationProperties.Name="{Binding TimeText, Mode=OneWay}" />
+
+                <DockPanel Margin="16,0,16,8">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Style="{StaticResource AccentButton}" MinWidth="96" Content="{Binding StartPauseText}"
+                                Command="{Binding StartPauseCommand}" />
+                        <Button MinWidth="88" Margin="8,0,0,0" Content="{l:Loc Tools.Reset}" Command="{Binding ResetCommand}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource BaseText}" Text="{Binding StateText}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource HeadingText}" Margin="16,4" Text="{l:Loc Tools.Duration}" />
+                <ContentControl Content="{Binding Hours}" Focusable="False" />
+                <ContentControl Content="{Binding Minutes}" Focusable="False" />
+                <ContentControl Content="{Binding Seconds}" Focusable="False" />
+                <ContentControl Content="{Binding Direction}" Focusable="False" />
+                <ContentControl Content="{Binding Sound}" Focusable="False" />
+                <ContentControl Content="{Binding TextSize}" Focusable="False" />
+                <ContentControl Content="{Binding Color}" Focusable="False" />
+                <ContentControl Content="{Binding EndColor}" Focusable="False" />
+                <ContentControl Content="{Binding Background}" Focusable="False" />
+                <ContentControl Content="{Binding Placement}" Focusable="False" />
+                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Shortcuts}" Focusable="False" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

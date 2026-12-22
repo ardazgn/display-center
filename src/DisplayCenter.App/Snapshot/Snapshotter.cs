@@ -13,6 +13,7 @@ using DisplayCenter.App.ViewModels;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Features;
 using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
@@ -92,7 +93,8 @@ internal static class Snapshotter
         var registrar = new FixedRegistrar();
         using var hotkeys = new HotkeyService(registrar, new FixedLayouts(), settings, log);
         var startup = new StartupService(new MemoryRunRegistry(), @"C:\Apps\DisplayCenter.exe", log);
-        var model = new AppModel(context, profiles, hotkeys, startup);
+        var model = new AppModel(
+            context, profiles, hotkeys, startup, OverlayServices.None with { Screens = new FixedScreens() });
         var all = model.Monitors;
         var flyout = model.Flyout;
         var main = model.Main;
@@ -144,6 +146,7 @@ internal static class Snapshotter
         await Page("main-vg24", Monitor("AUS2420"));
         await Page("main-noddc", Monitor("GEN0001"));
         await Page("main-settings", main.Settings);
+        await RenderToolsAsync();
 
         main.Page = Monitor("AUS27EA");
         await SettleAsync();
@@ -247,6 +250,26 @@ internal static class Snapshotter
         }
 
         return $"writes after opening every page: {writes.ToString(CultureInfo.InvariantCulture)}";
+
+        // The screen tools: as they start, then with both on and other choices made.
+        async Task RenderToolsAsync()
+        {
+            var tools = model.Tools;
+            await Page("main-tools", tools);
+            tools.Crosshair.SetOn(true);
+            tools.Crosshair.Shape.PickFromUser(tools.Crosshair.Shape.Options[(int)CrosshairShape.CircleDot]);
+            tools.Crosshair.Size.SetFromUser(40);
+            tools.Crosshair.Color.Pick("#00FFFF");
+            tools.Timer.Hours.SetFromUser(1);
+            tools.Timer.StartPause();
+            tools.Timer.StartPause();
+            tools.Timer.TextSize.SetFromUser(48);
+            tools.Timer.Placement.Monitor.PickFromUser(tools.Timer.Placement.Monitor.Options[2]);
+            await Page("main-tools-on", tools);
+            tools.Crosshair.SetOn(false);
+            tools.Timer.Reset();
+            tools.Timer.SetVisible(false);
+        }
 
         async Task RenderProfilesAsync()
         {
@@ -472,6 +495,15 @@ internal static class Snapshotter
         public void DeleteCommand() => _command = null;
 
         public byte[]? GetApproval() => null;
+    }
+
+    private sealed class FixedScreens : IScreenSource
+    {
+        public IReadOnlyList<OverlayScreen> Read() =>
+        [
+            new("one", "VG27VQM", new PixelBox(0, 0, 2560, 1440), 1, true),
+            new("two", "VG24V", new PixelBox(2560, 0, 1920, 1080), 1, false),
+        ];
     }
 
     private sealed class NoClipboard : IClipboard

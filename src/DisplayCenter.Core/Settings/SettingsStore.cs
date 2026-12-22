@@ -2,6 +2,7 @@ using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DisplayCenter.Core.Overlay;
 
 namespace DisplayCenter.Core.Settings;
 
@@ -18,7 +19,11 @@ public sealed class SettingsStore
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
-        Converters = { new LenientEnumConverter<LanguageChoice>(), new LenientEnumConverter<ThemeChoice>() },
+        Converters =
+        {
+            new LenientEnumConverter<LanguageChoice>(), new LenientEnumConverter<ThemeChoice>(),
+            new LenientEnumConverter<CrosshairShape>(), new LenientEnumConverter<OverlayAnchor>(),
+        },
     };
 
     private readonly string _path;

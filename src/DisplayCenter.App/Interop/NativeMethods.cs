@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace DisplayCenter.App.Interop;
 
-internal static partial class NativeMethods
+internal static unsafe partial class NativeMethods
 {
     public const int DwmUseImmersiveDarkMode = 20;
     public const int DwmWindowCornerPreference = 33;

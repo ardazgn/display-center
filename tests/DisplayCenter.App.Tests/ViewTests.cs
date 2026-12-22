@@ -10,6 +10,7 @@ using DisplayCenter.App.Localization;
 using DisplayCenter.App.Services;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App.Tests;
@@ -78,6 +79,40 @@ public sealed class ViewTests
             }
 
             Settle();
+        }
+
+        h.Main.ShowTools();
+        Settle();
+
+        // The overlay pictures can be drawn, and showing the page changed no setting.
+        var drawn = TimerImage.Draw(new ViewModels.TimerLook("05:00", "#FFFFFF", 60, 32), 1.5);
+        Assert.True(drawn.Width > drawn.Height);
+        Assert.Equal(153, drawn.Pixels[(drawn.Width * (drawn.Height / 2) * 4) + 7]);
+        Assert.Equal(new CrosshairSettings(), h.Settings.Current.Crosshair);
+        Assert.Equal(new TimerSettings(), h.Settings.Current.Timer);
+        var crosshair = Descendants<UserToggle>(view)
+            .First(t => System.Windows.Automation.AutomationProperties.GetName(t) == "Crosshair");
+        ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(crosshair).GetPattern(PatternInterface.Toggle)!)
+            .Toggle();
+        Settle();
+        Assert.True(h.Settings.Current.Crosshair.Enabled);
+        var hours = Descendants<NumberBox>(view)
+            .First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Timer, Hours");
+        hours.Text = "2";
+        hours.Commit();
+        hours.Text = "soon";
+        hours.Commit();
+        Settle();
+        Assert.Equal("2", hours.Text);
+        Assert.Equal((2 * 3600) + 300, h.Settings.Current.Timer.DurationSeconds);
+
+        // A real overlay window takes a picture: Windows accepts it and shows the window.
+        using (var overlay = new OverlayWindow(() => { }))
+        {
+            Assert.False(overlay.IsShown);
+            overlay.Show(CrosshairRenderer.Render(new CrosshairSettings()), -20000, -20000);
+            Settle();
+            Assert.True(overlay.IsShown);
         }
 
         h.Main.ShowSettings();

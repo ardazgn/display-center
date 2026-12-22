@@ -12,6 +12,10 @@ public enum HotkeyActionKind
     NextProfile,
     ApplyProfile,
     SwitchInput,
+    ToggleCrosshair,
+    StartPauseTimer,
+    ResetTimer,
+    ToggleTimer,
 }
 
 /// <summary>What a hotkey does. Create instances through the static members.</summary>
@@ -38,6 +42,15 @@ public sealed record HotkeyAction
 
     public static HotkeyAction NextProfile { get; } = new(HotkeyActionKind.NextProfile);
 
+    public static HotkeyAction ToggleCrosshair { get; } = new(HotkeyActionKind.ToggleCrosshair);
+
+    public static HotkeyAction StartPauseTimer { get; } = new(HotkeyActionKind.StartPauseTimer);
+
+    public static HotkeyAction ResetTimer { get; } = new(HotkeyActionKind.ResetTimer);
+
+    /// <summary>Shows or hides the timer.</summary>
+    public static HotkeyAction ToggleTimer { get; } = new(HotkeyActionKind.ToggleTimer);
+
     public static HotkeyAction ApplyProfile(string profileId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
@@ -57,6 +70,10 @@ public sealed record HotkeyAction
         HotkeyActionKind.BrightnessUp => "brightness-up",
         HotkeyActionKind.BrightnessDown => "brightness-down",
         HotkeyActionKind.NextProfile => "next-profile",
+        HotkeyActionKind.ToggleCrosshair => "toggle-crosshair",
+        HotkeyActionKind.StartPauseTimer => "timer-start-pause",
+        HotkeyActionKind.ResetTimer => "timer-reset",
+        HotkeyActionKind.ToggleTimer => "toggle-timer",
         HotkeyActionKind.ApplyProfile => $"apply-profile:{ProfileId}",
         _ => string.Create(
             CultureInfo.InvariantCulture, $"switch-input:{Input}:{Monitor!.Model}:{Monitor.Instance}"),
@@ -72,6 +89,10 @@ public sealed record HotkeyAction
             ["brightness-up"] => BrightnessUp,
             ["brightness-down"] => BrightnessDown,
             ["next-profile"] => NextProfile,
+            ["toggle-crosshair"] => ToggleCrosshair,
+            ["timer-start-pause"] => StartPauseTimer,
+            ["timer-reset"] => ResetTimer,
+            ["toggle-timer"] => ToggleTimer,
             ["apply-profile", _, ..] when text!["apply-profile:".Length..] is { Length: > 0 } id => ApplyProfile(id),
             ["switch-input", var value, { Length: > 0 } model, { Length: > 0 } instance]
                 when uint.TryParse(value, CultureInfo.InvariantCulture, out uint input)

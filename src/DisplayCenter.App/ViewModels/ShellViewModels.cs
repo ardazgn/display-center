@@ -137,11 +137,16 @@ internal sealed class MainViewModel : ShellViewModel
     private object? _page;
     private string? _pageKey;
 
-    public MainViewModel(MonitorsViewModel monitors, SettingsViewModel settings, ProfilesViewModel profiles)
+    public MainViewModel(
+        MonitorsViewModel monitors,
+        SettingsViewModel settings,
+        ProfilesViewModel profiles,
+        ScreenToolsViewModel tools)
         : base(monitors)
     {
         Settings = settings;
         Profiles = profiles;
+        Tools = tools;
         profiles.DeleteRequested += (_, item) => Ask(
             () => Localizer.Instance.Format("Profiles.DeleteTitle", item.Name),
             () => Localizer.Instance["Profiles.DeleteBody"],
@@ -155,7 +160,9 @@ internal sealed class MainViewModel : ShellViewModel
 
     public ProfilesViewModel Profiles { get; }
 
-    /// <summary>A <see cref="MonitorViewModel"/>, <see cref="Profiles"/> or <see cref="Settings"/>.</summary>
+    public ScreenToolsViewModel Tools { get; }
+
+    /// <summary>A <see cref="MonitorViewModel"/>, <see cref="Profiles"/>, <see cref="Tools"/> or <see cref="Settings"/>.</summary>
     public object? Page
     {
         get => _page;
@@ -179,6 +186,7 @@ internal sealed class MainViewModel : ShellViewModel
                 OnPropertyChanged(nameof(SelectedMonitor));
                 OnPropertyChanged(nameof(IsSettings));
                 OnPropertyChanged(nameof(IsProfiles));
+                OnPropertyChanged(nameof(IsTools));
                 OnPropertyChanged(nameof(IsMonitorPage));
             }
         }
@@ -194,11 +202,15 @@ internal sealed class MainViewModel : ShellViewModel
 
     public bool IsProfiles => Page is ProfilesViewModel;
 
-    public bool IsMonitorPage => !IsSettings && !IsProfiles;
+    public bool IsTools => Page is ScreenToolsViewModel;
+
+    public bool IsMonitorPage => !IsSettings && !IsProfiles && !IsTools;
 
     public void ShowSettings() => Page = Settings;
 
     public void ShowProfiles() => Page = Profiles;
+
+    public void ShowTools() => Page = Tools;
 
     private void KeepSelection()
     {

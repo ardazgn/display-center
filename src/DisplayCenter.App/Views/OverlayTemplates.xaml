@@ -1,0 +1,130 @@
+<ResourceDictionary x:Class="DisplayCenter.App.Views.OverlayTemplates"
+                    x:ClassModifier="internal"
+                    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="clr-namespace:DisplayCenter.App.Controls"
+                    xmlns:l="clr-namespace:DisplayCenter.App.Localization"
+                    xmlns:vm="clr-namespace:DisplayCenter.App.ViewModels">
+
+    <!-- The rows an overlay's card is made of: a label on the left, as on the monitor pages. -->
+
+    <Style x:Key="NumberInput" TargetType="c:NumberBox" BasedOn="{StaticResource InputBox}">
+        <Setter Property="Width" Value="88" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <DataTemplate DataType="{x:Type vm:SliderSettingViewModel}">
+        <Grid Margin="16,4" IsEnabled="{Binding IsEnabled}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="44" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource BaseText}" Margin="0,0,12,0" Text="{Binding Label}" />
+            <c:UserSlider Grid.Column="1" VerticalAlignment="Center" Minimum="{Binding Minimum, Mode=OneWay}"
+                          Maximum="{Binding Maximum, Mode=OneWay}" Model="{Binding Value, Mode=OneWay}" LargeChange="5"
+                          UserChanged="OnSliderChanged" AutomationProperties.Name="{Binding AccessibleName}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource NumberText}" Text="{Binding ValueText, Mode=OneWay}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:NumberSettingViewModel}">
+        <Grid Margin="16,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource BaseText}" Margin="0,0,12,0" Text="{Binding Label}" />
+            <c:NumberBox Grid.Column="1" Style="{StaticResource NumberInput}" Minimum="{Binding Minimum, Mode=OneTime}"
+                         Maximum="{Binding Maximum, Mode=OneTime}" Model="{Binding Value, Mode=OneWay}"
+                         UserChanged="OnNumberChanged" AutomationProperties.Name="{Binding AccessibleName}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ChoiceSettingViewModel}">
+        <Grid Margin="16,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource BaseText}" Margin="0,0,12,0" Text="{Binding Label}" />
+            <c:PickerBox Grid.Column="1" Width="260" HorizontalAlignment="Left" ItemsSource="{Binding Options}"
+                         Model="{Binding Selected, Mode=OneWay}" UserPicked="OnPicked"
+                         AutomationProperties.Name="{Binding AccessibleName}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ToggleSettingViewModel}">
+        <c:UserToggle Margin="16,4" IsEnabled="{Binding IsEnabled, Mode=OneWay}" Model="{Binding IsOn, Mode=OneWay}"
+                      UserToggled="OnToggled" AutomationProperties.Name="{Binding AccessibleName}">
+            <TextBlock Style="{StaticResource BaseText}" Text="{Binding Label}" />
+        </c:UserToggle>
+    </DataTemplate>
+
+    <!-- A preset colour. The ring marks the chosen one, also in high contrast. -->
+    <Style x:Key="Swatch" TargetType="Button">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="0,0,4,4" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Ring" CornerRadius="6" BorderThickness="2" BorderBrush="Transparent"
+                            Background="Transparent" Padding="2">
+                        <Border CornerRadius="3" Background="{TemplateBinding Background}" BorderThickness="1"
+                                BorderBrush="{DynamicResource StrokeBrush}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Ring" Property="Background" Value="{DynamicResource PressedBrush}" />
+                        </Trigger>
+                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextBrush}" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="SwatchItem" DataType="{x:Type vm:ColorSwatchViewModel}">
+        <Button Style="{StaticResource Swatch}" Background="{Binding Hex}" Command="{Binding PickCommand}"
+                ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+            <Button.Resources>
+                <Style TargetType="ToolTip" BasedOn="{StaticResource {x:Type ToolTip}}" />
+            </Button.Resources>
+        </Button>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:ColorSettingViewModel}">
+        <Grid Margin="16,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource BaseText}" Margin="0,0,12,0" Text="{Binding Label}" />
+            <WrapPanel Grid.Column="1">
+                <ItemsControl ItemsSource="{Binding Swatches}" ItemTemplate="{StaticResource SwatchItem}" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBox Style="{StaticResource InputBox}" Width="88" MaxLength="7" Margin="4,0,0,4"
+                         Text="{Binding Hex, Mode=OneWay}" KeyDown="OnHexKey" LostKeyboardFocus="OnHexLeft"
+                         AutomationProperties.Name="{Binding HexName}" />
+            </WrapPanel>
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:PlacementViewModel}">
+        <StackPanel>
+            <ContentControl Content="{Binding Anchor}" Focusable="False" />
+            <ContentControl Content="{Binding Monitor}" Focusable="False" />
+            <ContentControl Content="{Binding X}" Focusable="False" />
+            <ContentControl Content="{Binding Y}" Focusable="False" />
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

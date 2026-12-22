@@ -18,6 +18,9 @@ internal static unsafe partial class Kernel32
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool CloseHandle(nint handle);
 
+    [LibraryImport("api-ms-win-core-realtime-l1-1-1.dll")]
+    public static partial void QueryInterruptTime(out ulong interruptTime);
+
     /// <summary>The executable of a process, asked for with the least access there is; null if refused.</summary>
     public static string? GetProcessImagePath(int processId)
     {

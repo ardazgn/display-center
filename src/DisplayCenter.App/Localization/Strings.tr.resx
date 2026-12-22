@@ -232,4 +232,75 @@
   <data name="Hud.NoProfile" xml:space="preserve"><value>Uygulanacak profil yok.</value></data>
   <data name="Hud.ProfileIncomplete" xml:space="preserve"><value>Bazı ayarlar uygulanamadı.</value></data>
   <data name="Hud.InputUnavailable" xml:space="preserve"><value>Bu girişe şu anda geçilemiyor.</value></data>
+  <!-- Screen tools -->
+  <data name="Nav.Tools" xml:space="preserve"><value>Ekran araçları</value></data>
+  <data name="Tray.Crosshair" xml:space="preserve"><value>Nişangâh</value></data>
+  <data name="Tray.Timer" xml:space="preserve"><value>Zamanlayıcı</value></data>
+  <data name="Shortcuts.ToggleCrosshair" xml:space="preserve"><value>Nişangâhı aç veya kapat</value></data>
+  <data name="Shortcuts.StartPauseTimer" xml:space="preserve"><value>Zamanlayıcıyı başlat veya duraklat</value></data>
+  <data name="Shortcuts.ResetTimer" xml:space="preserve"><value>Zamanlayıcıyı sıfırla</value></data>
+  <data name="Shortcuts.ToggleTimer" xml:space="preserve"><value>Zamanlayıcıyı göster veya gizle</value></data>
+  <data name="Hud.On" xml:space="preserve"><value>Açık</value></data>
+  <data name="Hud.Off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Tools.Intro" xml:space="preserve"><value>Bunları Display Center ekrana kendisi çizer. Pencerelerin ve kenarlıksız oyunların üstünde görünür, özel tam ekranın üstünde görünmez.</value></data>
+  <data name="Tools.Crosshair" xml:space="preserve"><value>Nişangâh</value></data>
+  <data name="Tools.CrosshairNote" xml:space="preserve"><value>Bazı oyunlar harici nişangâha izin vermez, hile koruması da bunu işaretleyebilir. Önce oyunun kurallarına bak. Monitörün kendi nişangâhını monitör çizer.</value></data>
+  <data name="Tools.CenterNote" xml:space="preserve"><value>Piksel sayısı çift olan bir ekranda çift kalınlık (nokta ve çemberde çift boyut) tam ortaya gelir. Tek olan yarım piksel kayar.</value></data>
+  <data name="Tools.Timer" xml:space="preserve"><value>Zamanlayıcı</value></data>
+  <data name="Tools.Show" xml:space="preserve"><value>Ekranda göster</value></data>
+  <data name="Tools.Preview" xml:space="preserve"><value>Önizleme</value></data>
+  <data name="Tools.Shape" xml:space="preserve"><value>Şekil</value></data>
+  <data name="Tools.Shape.Cross" xml:space="preserve"><value>Artı</value></data>
+  <data name="Tools.Shape.Dot" xml:space="preserve"><value>Nokta</value></data>
+  <data name="Tools.Shape.T" xml:space="preserve"><value>T (üst kolsuz)</value></data>
+  <data name="Tools.Shape.Circle" xml:space="preserve"><value>Çember</value></data>
+  <data name="Tools.Shape.CircleDot" xml:space="preserve"><value>Noktalı çember</value></data>
+  <data name="Tools.Color" xml:space="preserve"><value>Renk</value></data>
+  <data name="Tools.EndColor" xml:space="preserve"><value>Süre bitince renk</value></data>
+  <data name="Tools.Hex" xml:space="preserve"><value>renk kodu</value></data>
+  <data name="Tools.Color.green" xml:space="preserve"><value>Yeşil</value></data>
+  <data name="Tools.Color.red" xml:space="preserve"><value>Kırmızı</value></data>
+  <data name="Tools.Color.cyan" xml:space="preserve"><value>Camgöbeği</value></data>
+  <data name="Tools.Color.yellow" xml:space="preserve"><value>Sarı</value></data>
+  <data name="Tools.Color.white" xml:space="preserve"><value>Beyaz</value></data>
+  <data name="Tools.Color.magenta" xml:space="preserve"><value>Macenta</value></data>
+  <data name="Tools.Size" xml:space="preserve"><value>Boyut</value></data>
+  <data name="Tools.Thickness" xml:space="preserve"><value>Kalınlık</value></data>
+  <data name="Tools.Gap" xml:space="preserve"><value>Orta boşluk</value></data>
+  <data name="Tools.Outline" xml:space="preserve"><value>Dış çizgi</value></data>
+  <data name="Tools.OutlineThickness" xml:space="preserve"><value>Dış çizgi kalınlığı</value></data>
+  <data name="Tools.Opacity" xml:space="preserve"><value>Opaklık (%)</value></data>
+  <data name="Tools.Monitor" xml:space="preserve"><value>Monitör</value></data>
+  <data name="Tools.PrimaryMonitor" xml:space="preserve"><value>Birincil monitör</value></data>
+  <data name="Tools.MonitorAbsent" xml:space="preserve"><value>Bağlı değil (şimdilik birincil)</value></data>
+  <data name="Tools.Position" xml:space="preserve"><value>Konum</value></data>
+  <data name="Tools.Anchor.TopLeft" xml:space="preserve"><value>Sol üst</value></data>
+  <data name="Tools.Anchor.Top" xml:space="preserve"><value>Üst orta</value></data>
+  <data name="Tools.Anchor.TopRight" xml:space="preserve"><value>Sağ üst</value></data>
+  <data name="Tools.Anchor.Left" xml:space="preserve"><value>Sol orta</value></data>
+  <data name="Tools.Anchor.Center" xml:space="preserve"><value>Tam orta</value></data>
+  <data name="Tools.Anchor.Right" xml:space="preserve"><value>Sağ orta</value></data>
+  <data name="Tools.Anchor.BottomLeft" xml:space="preserve"><value>Sol alt</value></data>
+  <data name="Tools.Anchor.Bottom" xml:space="preserve"><value>Alt orta</value></data>
+  <data name="Tools.Anchor.BottomRight" xml:space="preserve"><value>Sağ alt</value></data>
+  <data name="Tools.OffsetX" xml:space="preserve"><value>Sağa kaydır (px)</value></data>
+  <data name="Tools.OffsetY" xml:space="preserve"><value>Aşağı kaydır (px)</value></data>
+  <data name="Tools.Duration" xml:space="preserve"><value>Süre</value></data>
+  <data name="Tools.Hours" xml:space="preserve"><value>Saat</value></data>
+  <data name="Tools.Minutes" xml:space="preserve"><value>Dakika</value></data>
+  <data name="Tools.Seconds" xml:space="preserve"><value>Saniye</value></data>
+  <data name="Tools.Direction" xml:space="preserve"><value>Sayma yönü</value></data>
+  <data name="Tools.CountDown" xml:space="preserve"><value>Sıfıra doğru geri</value></data>
+  <data name="Tools.CountUp" xml:space="preserve"><value>Süreye doğru ileri</value></data>
+  <data name="Tools.Sound" xml:space="preserve"><value>Süre bitince ses çal</value></data>
+  <data name="Tools.TextSize" xml:space="preserve"><value>Yazı boyutu</value></data>
+  <data name="Tools.Background" xml:space="preserve"><value>Arka plan opaklığı (%)</value></data>
+  <data name="Tools.Start" xml:space="preserve"><value>Başlat</value></data>
+  <data name="Tools.Pause" xml:space="preserve"><value>Duraklat</value></data>
+  <data name="Tools.Resume" xml:space="preserve"><value>Sürdür</value></data>
+  <data name="Tools.Reset" xml:space="preserve"><value>Sıfırla</value></data>
+  <data name="Tools.State.Ready" xml:space="preserve"><value>Hazır</value></data>
+  <data name="Tools.State.Running" xml:space="preserve"><value>Çalışıyor</value></data>
+  <data name="Tools.State.Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
+  <data name="Tools.State.Finished" xml:space="preserve"><value>Süre doldu</value></data>
 </root>

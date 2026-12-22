@@ -144,6 +144,14 @@ internal sealed class ShortcutsViewModel : ObservableObject
                 return text["Shortcuts.BrightnessDown"];
             case HotkeyActionKind.NextProfile:
                 return text["Shortcuts.NextProfile"];
+            case HotkeyActionKind.ToggleCrosshair:
+                return text["Shortcuts.ToggleCrosshair"];
+            case HotkeyActionKind.StartPauseTimer:
+                return text["Shortcuts.StartPauseTimer"];
+            case HotkeyActionKind.ResetTimer:
+                return text["Shortcuts.ResetTimer"];
+            case HotkeyActionKind.ToggleTimer:
+                return text["Shortcuts.ToggleTimer"];
             case HotkeyActionKind.ApplyProfile:
                 return text.Format("Shortcuts.Apply", _profiles.Find(action.ProfileId!)?.Name ?? "?");
             default:
@@ -167,6 +175,10 @@ internal sealed class ShortcutsViewModel : ObservableObject
             HotkeyAction.BrightnessUp,
             HotkeyAction.BrightnessDown,
             HotkeyAction.NextProfile,
+            HotkeyAction.ToggleCrosshair,
+            HotkeyAction.StartPauseTimer,
+            HotkeyAction.ResetTimer,
+            HotkeyAction.ToggleTimer,
             .. _profiles.Profiles.Select(p => HotkeyAction.ApplyProfile(p.Id)),
             .. _monitors.Items.Where(m => m.HasInput).SelectMany(m =>
                 m.Input!.Options.Select(o => HotkeyAction.SwitchInput(m.Managed.Id, o.Value))),
