@@ -1,0 +1,63 @@
+name: Monitor report
+description: Tell us how Display Center works with your monitor.
+title: "Monitor report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports help to confirm which settings work on which models.
+
+        Get the probe output by running `DisplayCenter.Probe.exe` from the release zip in a terminal. Without a command it only reads from your monitors.
+
+        The probe output does not include your monitor's serial number or its Windows device path. It does include the model, the connection, the refresh rate and what the monitor itself reports.
+
+        Please attach only the probe output. Do not attach `settings.json`, which can contain serial numbers.
+  - type: input
+    id: model
+    attributes:
+      label: Monitor model
+      description: As printed on the monitor or its box.
+      placeholder: ASUS VG27VQM
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - DisplayPort
+        - HDMI
+        - USB-C
+        - DVI or VGA
+        - Built-in laptop screen
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: between
+    attributes:
+      label: Anything between the PC and the monitor
+      description: Dock, adapter, KVM switch, or "nothing".
+  - type: input
+    id: version
+    attributes:
+      label: Display Center version
+      description: Shown at the bottom of the Settings page.
+  - type: textarea
+    id: probe
+    attributes:
+      label: Probe output
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked
+      description: Settings you changed from the app and saw change on the monitor. For experimental settings, say what the monitor actually did.
+    validations:
+      required: true
+  - type: textarea
+    id: failed
+    attributes:
+      label: What did not work
