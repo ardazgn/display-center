@@ -213,7 +213,8 @@ The app's log shows that it started by itself after sign-in, and that frame rate
 
 **Sharpness (`0x87`) is fixed while GameVisual is on Racing (`0xDC` = 5).** In that mode 13 writes of listed values
 (10 to 100) were all sent without an error, but the register read back 0, also a while later, and reported a maximum
-of 100. The owner then switched GameVisual to another mode (Scenery was suggested; the register was not read back)
+of 100. The owner then switched GameVisual to another mode (Scenery; a read-only
+check then gave `0xDC` = 2, sharpness 20 and saturation 50)
 and reports that sharpness does change there. Saturation (`0x8A`) changes in Racing too. ASUS manuals of sibling
 models (VG27V series, VG35VQ) say the same of Racing mode; the VG27VQM's own manual was not checked.
 
