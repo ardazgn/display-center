@@ -13,10 +13,6 @@ public static class RangeValues
         return allowed.Count == 0 || allowed[^1] <= maximum ? allowed : [.. allowed.Where(v => v <= maximum)];
     }
 
-    /// <summary>The highest value that may be written.</summary>
-    public static uint EffectiveMaximum(IReadOnlyList<uint> allowed, uint maximum) =>
-        Usable(allowed, maximum) is { Count: > 0 } usable ? usable[^1] : maximum;
-
     /// <summary>
     /// The writable value closest to <paramref name="value"/>. Halfway between two listed values goes up.
     /// </summary>

@@ -4,14 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-  <data name="AppName" xml:space="preserve"><value>Display Center</value></data>
   <data name="Tray.Open" xml:space="preserve"><value>Display Center'ı aç</value></data>
   <data name="Tray.Rescan" xml:space="preserve"><value>Monitörleri yeniden tara</value></data>
   <data name="Tray.Exit" xml:space="preserve"><value>Çıkış</value></data>
   <data name="Tray.Tooltip" xml:space="preserve"><value>Display Center: monitör ayarları</value></data>
   <data name="Nav.Monitors" xml:space="preserve"><value>Monitörler</value></data>
   <data name="Nav.Settings" xml:space="preserve"><value>Ayarlar</value></data>
-  <data name="Flyout.Title" xml:space="preserve"><value>Monitörler</value></data>
   <data name="Flyout.Linked" xml:space="preserve"><value>Parlaklığı birlikte ayarla</value></data>
   <data name="Flyout.AllMonitors" xml:space="preserve"><value>Tüm monitörler</value></data>
   <data name="Flyout.OpenWindow" xml:space="preserve"><value>Display Center'ı aç</value></data>
@@ -20,7 +18,6 @@
   <data name="Common.Copy" xml:space="preserve"><value>Kopyala</value></data>
   <data name="Common.Copied" xml:space="preserve"><value>Kopyalandı</value></data>
   <data name="Common.Unknown" xml:space="preserve"><value>Bilinmeyen ({0})</value></data>
-  <data name="Common.NotAvailable" xml:space="preserve"><value>Yok</value></data>
   <data name="Section.Picture" xml:space="preserve"><value>Görüntü</value></data>
   <data name="Section.Color" xml:space="preserve"><value>Renk</value></data>
   <data name="Section.Input" xml:space="preserve"><value>Giriş</value></data>
@@ -122,7 +119,6 @@
   <data name="State.Refused" xml:space="preserve"><value>Bu değer yazılamaz.</value></data>
   <data name="State.OverMaximum" xml:space="preserve"><value>Monitör {0} bildiriyor; kendi üst sınırı olan {1} değerinin üzerinde.</value></data>
   <data name="State.DryRun" xml:space="preserve"><value>Deneme modu: monitöre hiçbir şey gönderilmedi.</value></data>
-  <data name="Linked.Offset" xml:space="preserve"><value>Ortak düzeye göre {0}</value></data>
   <data name="Input.ThisPc" xml:space="preserve"><value>{0} (bu PC)</value></data>
   <data name="Input.ConfirmTitle" xml:space="preserve"><value>{0} girişi {1} olarak değiştirilsin mi?</value></data>
   <data name="Input.ConfirmBody" xml:space="preserve"><value>Monitör artık bu PC'nin görüntüsünü göstermeyecek. Geri dönmek için monitörün kendi düğmelerini kullanman gerekebilir.</value></data>
@@ -162,7 +158,6 @@
   <data name="Settings.ExperimentalHelp" xml:space="preserve"><value>Modelinde henüz kimsenin doğrulamadığı ASUS ayarlarını gösterir ve değiştirmene izin verir.</value></data>
   <data name="Settings.Version" xml:space="preserve"><value>Sürüm {0}</value></data>
   <data name="Error.Unexpected" xml:space="preserve"><value>Bir şeyler ters gitti. Ayrıntılar günlük dosyasında.</value></data>
-  <data name="A11y.Percent" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Settings.LanguageEn" xml:space="preserve"><value>English</value></data>
   <data name="Settings.LanguageTr" xml:space="preserve"><value>Türkçe</value></data>
   <data name="Nav.Profiles" xml:space="preserve"><value>Profiller</value></data>

@@ -64,9 +64,7 @@ public sealed class ProfileStoreTests : IDisposable
 
         Assert.Equal(["Game", "game (2)", "Film"], store.Profiles.Select(p => p.Name));
         Assert.Equal(3, store.Profiles.Select(p => p.Id).Distinct().Count());
-        Assert.False(store.Rename(second.Id, "GAME"));
-        Assert.False(store.Rename(second.Id, "  "));
-        Assert.True(store.Rename(first.Id, "game"));
+        Assert.True(store.Update(first with { Name = "game" }));
         Assert.True(store.Move(third.Id, -5));
         Assert.True(store.Delete(second.Id));
         Assert.False(store.Delete(second.Id));

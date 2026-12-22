@@ -31,11 +31,8 @@ public sealed class HotkeyMap
     public IReadOnlyList<HotkeyBinding> Bindings =>
         [.. _assignments.Where(a => a.Value is not null).Select(a => new HotkeyBinding(a.Key, a.Value!.Value))];
 
-    /// <summary>The defaults, minus any that would take a character away on these keyboard layouts.</summary>
-    public static HotkeyMap CreateDefault(IKeyboardLayouts layouts) => FromEntries([], layouts);
-
     /// <summary>
-    /// Defaults overridden by what was stored. Stored hotkeys are kept even if they do not pass the rules on
+    /// Defaults overridden by what was stored; a default that would take a character away is left out. Stored hotkeys are kept even if they do not pass the rules on
     /// the present layouts (see <see cref="Usable"/>), so that they are not lost by saving. Entries that
     /// cannot be read, and repeats of a combination, are ignored.
     /// </summary>

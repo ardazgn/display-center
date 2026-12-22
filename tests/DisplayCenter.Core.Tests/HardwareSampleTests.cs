@@ -156,7 +156,6 @@ public class HardwareSampleTests
     public void A_list_that_does_not_fit_the_maximum_is_not_believed()
     {
         Assert.Equal(3u, RangeValues.Coerce(3, 5, [10, 20]));
-        Assert.Equal(5u, RangeValues.EffectiveMaximum([10, 20], 5));
     }
 
     [Fact]

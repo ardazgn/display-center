@@ -111,27 +111,6 @@ public sealed class ProfileStore
         }
     }
 
-    /// <summary>False if the profile does not exist, the name is empty, or another profile has it.</summary>
-    public bool Rename(string id, string name)
-    {
-        ArgumentNullException.ThrowIfNull(name);
-        lock (_gate)
-        {
-            EnsureLoaded();
-            int index = IndexOf(id);
-            string trimmed = name.Trim();
-            if (index < 0 || trimmed.Length == 0 || IsTaken(trimmed, _profiles, id))
-            {
-                return false;
-            }
-
-            var next = _profiles.ToList();
-            next[index] = next[index] with { Name = trimmed };
-            Commit(next);
-            return true;
-        }
-    }
-
     /// <summary>Moves a profile to a position, clamped to the list. False if it does not exist.</summary>
     public bool Move(string id, int newIndex)
     {

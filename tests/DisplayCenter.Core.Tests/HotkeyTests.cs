@@ -105,7 +105,7 @@ public class HotkeyTests
     [Fact]
     public void Defaults_leave_the_last_three_actions_unassigned()
     {
-        var map = HotkeyMap.CreateDefault(NoAltGr);
+        var map = HotkeyMap.FromEntries([], NoAltGr);
 
         Assert.Equal("Ctrl+Alt+D", map.Get(HotkeyAction.ToggleQuickPanel).ToString());
         Assert.Equal("Ctrl+Alt+PageUp", map.Get(HotkeyAction.BrightnessUp).ToString());
@@ -118,7 +118,7 @@ public class HotkeyTests
     [Fact]
     public void A_default_that_types_a_character_stays_unassigned()
     {
-        var map = HotkeyMap.CreateDefault(new FakeLayouts(('D', false)));
+        var map = HotkeyMap.FromEntries([], new FakeLayouts(('D', false)));
 
         Assert.Null(map.Get(HotkeyAction.ToggleQuickPanel));
         Assert.Equal(2, map.Bindings.Count);
@@ -127,7 +127,7 @@ public class HotkeyTests
     [Fact]
     public void Conflicts_and_invalid_combinations_change_nothing()
     {
-        var map = HotkeyMap.CreateDefault(NoAltGr);
+        var map = HotkeyMap.FromEntries([], NoAltGr);
         var used = new HotkeyGesture(CtrlAlt, 'D');
 
         var result = map.Assign(HotkeyAction.NextProfile, used, NoAltGr);
@@ -144,7 +144,7 @@ public class HotkeyTests
     [Fact]
     public void A_map_survives_saving_including_removed_defaults()
     {
-        var map = HotkeyMap.CreateDefault(NoAltGr);
+        var map = HotkeyMap.FromEntries([], NoAltGr);
         var monitor = new MonitorId("AUS27EA", @"\\?\DISPLAY#AUS27EA#5&1:0#{e6f07b5f}");
         map.Unassign(HotkeyAction.BrightnessUp);
         map.Assign(HotkeyAction.ApplyProfile("abc"), new(CtrlAlt, 0x70), NoAltGr);
