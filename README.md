@@ -148,6 +148,26 @@ Input switching has not been tested on real hardware yet.
 
 `--set` and `--restore` do write to the monitor, and only brightness and contrast.
 
+### Frame rate (`--fps`)
+
+```powershell
+.\DisplayCenter.Probe.exe --fps        # until Ctrl+C
+.\DisplayCenter.Probe.exe --fps 30     # for 30 seconds
+```
+
+Once a second this prints the frames per second, the average frame time and the 1% low of the program in the foreground. Start it, then switch to the game. The 1% low is the average of the slowest 1% of frame times in the last ten seconds, written as a frame rate.
+
+It listens to the events Windows itself raises when a program presents a frame (Event Tracing for Windows). Nothing is injected into games and nothing in them is read. Windows allows this only to administrators and to members of the **Performance Log Users** group. Without that permission the command says so and measures nothing. To add your account, run `Add-LocalGroupMember -SID S-1-5-32-559 -Member "$env:USERDOMAIN\$env:USERNAME"` in an administrator PowerShell, then sign out and in again. The group also lets its members collect other performance data and event traces on the PC, so decide whether you want that.
+
+Limits:
+
+- **Only Direct3D 9, 10, 11 and 12 programs are measured** (the DXGI and Direct3D 9 events). Vulkan and OpenGL are not measured in this version, unless the graphics driver happens to show them through DXGI.
+- A presented frame is not always a displayed frame: with vertical sync off, the monitor may never show some of them.
+- Frames made by frame generation (DLSS, FSR, driver features) may not be counted the way you expect.
+- Programs that draw in a second process, such as browsers, show no data.
+
+The measuring has been tested with made-up events only. **It has not yet been run on real hardware with permission**, so no number has been compared with another tool.
+
 Reports from other monitors are the way experimental settings become verified. Open an issue with the **Monitor report** template and attach the probe output. The report does not include the monitor's serial number or its Windows device path.
 
 ## Where settings live

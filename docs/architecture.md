@@ -4,7 +4,7 @@
 
 | Project | Contents | May depend on |
 |---|---|---|
-| `src/DisplayCenter.Core` | DDC/CI, monitor discovery, capabilities parsing, feature catalog, write policy, sessions, profiles, hotkey rules, settings | Windows APIs and WMI; no UI framework |
+| `src/DisplayCenter.Core` | DDC/CI, monitor discovery, capabilities parsing, feature catalog, write policy, sessions, profiles, hotkey rules, settings, frame rate measurement | Windows APIs and WMI; no UI framework |
 | `src/DisplayCenter.App` | WPF tray app: view models, views, themes, localization, demo mode, snapshots | Core |
 | `tools/DisplayCenter.Probe` | Console tool to inspect monitors | Core |
 | `tests/` | xUnit v3 tests, all against simulated monitors and fakes | the above |
@@ -35,6 +35,20 @@ View -> ViewModel -> MonitorSession -> DdcWorker -> ResilientChannel -> GuardedC
 - Every channel is wrapped in `GuardedChannel`, including the probe's. The raw hardware channel is internal to Core.
 - Showing a value never writes: `UserSlider` and the other controls report only what the user did.
 - `DISPLAYCENTER_DRY_RUN=1` applies the policy and then drops the write. `DISPLAYCENTER_DEMO=1` uses simulated monitors and separate settings.
+
+## Frame rate
+
+`Core/Frames` measures the frame rate of the foreground program. It only reads, and the app does not use it yet; `DisplayCenter.Probe --fps` does.
+
+```
+ETW session -> EtwFrameSource (IFrameSource) -> FrameRateMonitor -> ProcessFrameTable -> FrameStatistics
+               PresentDecoder                   TargetSelector <- IForegroundWindows
+```
+
+- `EtwFrameSource` runs a real-time session named `DisplayCenter-FrameRate` with the present events of DXGI and Direct3D 9 only. The trace calls are behind `IEtwApi`, so the session's life is tested without one. `PresentDecoder` records the event ids and payload layouts.
+- Presents arrive on the source's thread, up to about a quarter of a second late. `FrameRateMonitor.Poll` is called from one thread and returns the source's state, the target and its numbers.
+- Starting needs administrator rights or "Performance Log Users"; `FrameAccess.Check` says which applies. Nothing changes permissions.
+- A killed process leaves its session running until the next start stops it, or until Windows restarts.
 
 ## Verified features
 
