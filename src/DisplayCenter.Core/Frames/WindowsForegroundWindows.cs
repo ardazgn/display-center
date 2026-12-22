@@ -1,4 +1,5 @@
 using DisplayCenter.Core.Native;
+using DisplayCenter.Core.Overlay;
 
 namespace DisplayCenter.Core.Frames;
 
@@ -34,15 +35,18 @@ public sealed unsafe class WindowsForegroundWindows : IForegroundWindows
             processId = appId;
         }
 
+        var (covers, monitor) = Placement(window);
         return new ForegroundWindow(
             (int)processId,
             Name((int)processId),
             windowClass,
-            CoversMonitor(window),
-            (User32.GetWindowLong(window, User32.StyleIndex) & User32.CaptionStyle) == User32.CaptionStyle);
+            covers,
+            (User32.GetWindowLong(window, User32.StyleIndex) & User32.CaptionStyle) == User32.CaptionStyle,
+            monitor);
     }
 
-    private static bool CoversMonitor(nint window)
+    /// <summary>The monitor of a window and whether the window covers all of it.</summary>
+    private static (bool Covers, PixelBox? Monitor) Placement(nint window)
     {
         // Without this a program that is not DPI aware gets scaled, rounded coordinates.
         nint previous = User32.SetThreadDpiAwarenessContext(User32.PerMonitorAwareV2);
@@ -50,10 +54,17 @@ public sealed unsafe class WindowsForegroundWindows : IForegroundWindows
         {
             var info = new MonitorInfoEx { Size = (uint)sizeof(MonitorInfoEx) };
             nint monitor = User32.MonitorFromWindow(window, User32.DefaultToNearest);
-            return User32.GetWindowRect(window, out Rect rect)
-                && User32.GetMonitorInfo(monitor, &info)
+            if (!User32.GetMonitorInfo(monitor, &info))
+            {
+                return (false, null);
+            }
+
+            var screen = info.Monitor;
+            var bounds = new PixelBox(screen.Left, screen.Top, screen.Right - screen.Left, screen.Bottom - screen.Top);
+            bool covers = User32.GetWindowRect(window, out Rect rect)
                 && rect.Left <= info.Monitor.Left && rect.Top <= info.Monitor.Top
                 && rect.Right >= info.Monitor.Right && rect.Bottom >= info.Monitor.Bottom;
+            return (covers, bounds);
         }
         finally
         {

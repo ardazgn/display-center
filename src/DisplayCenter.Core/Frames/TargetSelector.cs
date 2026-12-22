@@ -1,3 +1,4 @@
+using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Timing;
 
 namespace DisplayCenter.Core.Frames;
@@ -8,8 +9,14 @@ namespace DisplayCenter.Core.Frames;
 /// <param name="WindowClass">Window class name.</param>
 /// <param name="CoversMonitor">The window rectangle covers the whole monitor it is on.</param>
 /// <param name="HasTitleBar">The window has a normal title bar.</param>
+/// <param name="Monitor">The monitor the window is on, in physical pixels, or null if Windows did not say.</param>
 public sealed record ForegroundWindow(
-    int ProcessId, string? ProcessName, string WindowClass, bool CoversMonitor, bool HasTitleBar);
+    int ProcessId,
+    string? ProcessName,
+    string WindowClass,
+    bool CoversMonitor,
+    bool HasTitleBar,
+    PixelBox? Monitor = null);
 
 public interface IForegroundWindows
 {
@@ -27,8 +34,14 @@ public interface IForegroundWindows
 /// which is true of exclusive and borderless full screen. It is only a guess. Full screen video, slide
 /// shows, browsers in F11 mode and remote desktops pass it too; games played in a window do not.
 /// </param>
+/// <param name="Monitor">The monitor its window was on when it was last in front.</param>
 public sealed record FrameTarget(
-    int ProcessId, string? ProcessName, bool IsForeground, bool CoversMonitor, bool LooksFullScreen);
+    int ProcessId,
+    string? ProcessName,
+    bool IsForeground,
+    bool CoversMonitor,
+    bool LooksFullScreen,
+    PixelBox? Monitor = null);
 
 /// <summary>
 /// Chooses whose frames to show: the foreground program, once it has stayed in front for
@@ -67,7 +80,8 @@ public sealed class TargetSelector(int ownProcessId, IClock clock)
             window.ProcessName,
             true,
             window.CoversMonitor,
-            window.CoversMonitor && !window.HasTitleBar);
+            window.CoversMonitor && !window.HasTitleBar,
+            window.Monitor);
         if (_target?.ProcessId == window.ProcessId)
         {
             _candidate = 0;

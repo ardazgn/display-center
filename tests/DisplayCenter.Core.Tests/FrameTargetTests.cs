@@ -97,6 +97,19 @@ public sealed class FrameTargetTests
         Assert.False(monitor.Poll().Frames.HasData);
     }
 
+    [Fact]
+    public void The_target_carries_the_monitor_of_its_window()
+    {
+        var left = new DisplayCenter.Core.Overlay.PixelBox(0, 0, 2560, 1440);
+        var right = new DisplayCenter.Core.Overlay.PixelBox(2560, 0, 1920, 1080);
+        var window = FakeWindows.Of(1) with { Monitor = left };
+        Choose(window);
+
+        Assert.Equal(left, _selector.Update(window)!.Monitor);
+        Assert.Equal(right, _selector.Update(window with { Monitor = right })!.Monitor);
+        Assert.Equal(right, _selector.Update(null)!.Monitor);
+    }
+
     private static (int, bool) Shown(FrameTarget? target) => (target!.ProcessId, target.IsForeground);
 
     private void Choose(ForegroundWindow window)

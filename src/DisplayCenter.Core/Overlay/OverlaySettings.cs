@@ -146,3 +146,44 @@ public sealed record TimerSettings
         Placement = (Placement ?? new OverlayPlacement()).Normalized(),
     };
 }
+
+/// <summary>The on-screen frame rate counter.</summary>
+public sealed record FpsCounterSettings
+{
+    public const int MinimumTextSize = 12;
+    public const int MaximumTextSize = 96;
+
+    public bool Enabled { get; init; }
+
+    public bool ShowFrameTime { get; init; }
+
+    /// <summary>The 1% low.</summary>
+    public bool ShowLow { get; init; }
+
+    /// <summary>The word "FPS" before the number.</summary>
+    public bool ShowLabel { get; init; } = true;
+
+    /// <summary>Also for programs that do not look full screen.</summary>
+    public bool AnyProgram { get; init; }
+
+    /// <summary>In device independent units, so that it follows the monitor's scale.</summary>
+    public int TextSize { get; init; } = 20;
+
+    public string Color { get; init; } = OverlayColor.CounterGreen.ToString();
+
+    /// <summary>Percent; the background is black.</summary>
+    public int BackgroundOpacity { get; init; } = 40;
+
+    /// <summary>On the monitor of the measured window; otherwise on the one the placement names.</summary>
+    public bool FollowGame { get; init; } = true;
+
+    public OverlayPlacement Placement { get; init; } = new() { Anchor = OverlayAnchor.TopLeft };
+
+    public FpsCounterSettings Normalized() => this with
+    {
+        TextSize = Math.Clamp(TextSize, MinimumTextSize, MaximumTextSize),
+        Color = OverlayColor.Normalize(Color, OverlayColor.CounterGreen),
+        BackgroundOpacity = Math.Clamp(BackgroundOpacity, 0, 100),
+        Placement = (Placement ?? new OverlayPlacement { Anchor = OverlayAnchor.TopLeft }).Normalized(),
+    };
+}

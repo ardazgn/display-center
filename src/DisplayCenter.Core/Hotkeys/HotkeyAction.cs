@@ -16,6 +16,7 @@ public enum HotkeyActionKind
     StartPauseTimer,
     ResetTimer,
     ToggleTimer,
+    ToggleFpsCounter,
 }
 
 /// <summary>What a hotkey does. Create instances through the static members.</summary>
@@ -51,6 +52,9 @@ public sealed record HotkeyAction
     /// <summary>Shows or hides the timer.</summary>
     public static HotkeyAction ToggleTimer { get; } = new(HotkeyActionKind.ToggleTimer);
 
+    /// <summary>Shows or hides the frame rate counter.</summary>
+    public static HotkeyAction ToggleFpsCounter { get; } = new(HotkeyActionKind.ToggleFpsCounter);
+
     public static HotkeyAction ApplyProfile(string profileId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
@@ -74,6 +78,7 @@ public sealed record HotkeyAction
         HotkeyActionKind.StartPauseTimer => "timer-start-pause",
         HotkeyActionKind.ResetTimer => "timer-reset",
         HotkeyActionKind.ToggleTimer => "toggle-timer",
+        HotkeyActionKind.ToggleFpsCounter => "toggle-fps",
         HotkeyActionKind.ApplyProfile => $"apply-profile:{ProfileId}",
         _ => string.Create(
             CultureInfo.InvariantCulture, $"switch-input:{Input}:{Monitor!.Model}:{Monitor.Instance}"),
@@ -93,6 +98,7 @@ public sealed record HotkeyAction
             ["timer-start-pause"] => StartPauseTimer,
             ["timer-reset"] => ResetTimer,
             ["toggle-timer"] => ToggleTimer,
+            ["toggle-fps"] => ToggleFpsCounter,
             ["apply-profile", _, ..] when text!["apply-profile:".Length..] is { Length: > 0 } id => ApplyProfile(id),
             ["switch-input", var value, { Length: > 0 } model, { Length: > 0 } instance]
                 when uint.TryParse(value, CultureInfo.InvariantCulture, out uint input)

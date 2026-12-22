@@ -17,11 +17,18 @@ public readonly record struct OverlayColor(byte R, byte G, byte B)
 
     public static OverlayColor Magenta { get; } = new(0xFF, 0x00, 0xFF);
 
+    /// <summary>The yellowish green that frame counters in games often use.</summary>
+    public static OverlayColor CounterGreen { get; } = new(0xA4, 0xD0, 0x07);
+
     /// <summary>The colours offered as buttons, with the key of their name.</summary>
     public static IReadOnlyList<(string Key, OverlayColor Color)> Presets { get; } =
     [
         ("green", Green), ("red", Red), ("cyan", Cyan), ("yellow", Yellow), ("white", White), ("magenta", Magenta),
     ];
+
+    /// <summary>The presets of the frame counter: its own green first.</summary>
+    public static IReadOnlyList<(string Key, OverlayColor Color)> CounterPresets { get; } =
+        [("counterGreen", CounterGreen), .. Presets];
 
     /// <summary>Accepts "#RRGGBB" or "#RGB", with or without the "#".</summary>
     public static bool TryParse(string? text, out OverlayColor color)

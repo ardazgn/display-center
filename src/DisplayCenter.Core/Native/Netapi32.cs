@@ -13,6 +13,22 @@ internal static unsafe partial class Netapi32
         string? server, string group, int level, out nint buffer, int preferredLength,
         out int read, out int total, nint resume);
 
+    [LibraryImport(Library, StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int NetLocalGroupAddMembers(string? server, string group, int level, byte** buffer, int count);
+
+    /// <summary>Adds one account, named by its SID, to a local group. Returns the error code.</summary>
+    public static int AddLocalGroupMember(string group, SecurityIdentifier member)
+    {
+        var sid = new byte[member.BinaryLength];
+        member.GetBinaryForm(sid, 0);
+        fixed (byte* pointer = sid)
+        {
+            // Level 0 is an array of LOCALGROUP_MEMBERS_INFO_0, each a single SID pointer.
+            byte* entry = pointer;
+            return NetLocalGroupAddMembers(null, group, 0, &entry, 1);
+        }
+    }
+
     [LibraryImport(Library)]
     private static partial int NetApiBufferFree(nint buffer);
 

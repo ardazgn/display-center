@@ -49,6 +49,8 @@ public sealed record AppSettings
 
     public TimerSettings Timer { get; init; } = new();
 
+    public FpsCounterSettings FpsCounter { get; init; } = new();
+
     /// <summary>The same settings with every value forced into its valid range.</summary>
     public AppSettings Normalized() => this with
     {
@@ -60,5 +62,6 @@ public sealed record AppSettings
         Hotkeys = [.. (Hotkeys ?? []).Where(h => h is { Action: not null })],
         Crosshair = (Crosshair ?? new CrosshairSettings()).Normalized(),
         Timer = (Timer ?? new TimerSettings()).Normalized(),
+        FpsCounter = (FpsCounter ?? new FpsCounterSettings()).Normalized(),
     };
 }

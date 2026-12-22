@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 
 namespace DisplayCenter.Core.Native;
 
@@ -139,4 +140,30 @@ internal static unsafe partial class Advapi32
 
     [LibraryImport(Library)]
     public static partial uint CloseTrace(ulong trace);
+
+    private const int SidTypeUser = 1;
+
+    [LibraryImport(Library, EntryPoint = "LookupAccountSidW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool LookupAccountSid(
+        char* system, byte* sid, char* name, uint* nameLength, char* domain, uint* domainLength, int* use);
+
+    /// <summary>Whether the SID names a user, or null if Windows cannot look it up.</summary>
+    public static bool? IsUserAccount(SecurityIdentifier account)
+    {
+        var sid = new byte[account.BinaryLength];
+        account.GetBinaryForm(sid, 0);
+        const int Length = 512;
+        char* name = stackalloc char[Length];
+        char* domain = stackalloc char[Length];
+        uint nameLength = Length;
+        uint domainLength = Length;
+        int use;
+        fixed (byte* pointer = sid)
+        {
+            return LookupAccountSid(null, pointer, name, &nameLength, domain, &domainLength, &use)
+                ? use == SidTypeUser
+                : null;
+        }
+    }
 }
