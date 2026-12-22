@@ -212,6 +212,20 @@ public class ProfileApplierTests
     }
 
     [Fact]
+    public async Task A_dry_run_is_reported_as_one()
+    {
+        var monitor = Vg27();
+        using var session = Samples.Session(
+            monitor, options: new() { Clock = new FakeClock(), Guard = new() { DryRun = true } });
+        await session.RefreshAsync().Soon();
+
+        var report = await Apply(Applier(), For(session, (Ids.Brightness, 30)), session);
+
+        Assert.Equal([(Ids.Brightness, SettingResult.DryRun)], Results(report));
+        Assert.Empty(monitor.Writes);
+    }
+
+    [Fact]
     public async Task A_session_closed_underneath_is_reported_as_failed()
     {
         var session = await Open(Vg27());
