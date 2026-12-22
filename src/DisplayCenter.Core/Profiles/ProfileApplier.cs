@@ -23,28 +23,52 @@ public sealed class ProfileApplier
     private readonly Dictionary<MonitorId, Task> _tails = [];
     private readonly ProfileApplierOptions _options;
     private CancellationTokenSource? _current;
+    private readonly List<CancellationTokenSource> _behind = [];
 
     public ProfileApplier(ProfileApplierOptions? options = null) => _options = options ?? new ProfileApplierOptions();
 
     /// <summary>
-    /// Writes only values that differ. Within a monitor: GameVisual, then color preset, each left to settle,
-    /// then everything else, and finally a read-back of the whole set. A cancelled apply does not throw: the
-    /// report says which settings were not reached.
+    /// Writes only values that differ. Within a monitor: GameVisual, then color preset, then a blue light filter
+    /// being turned off, each left to settle, then everything else (a filter being turned on last), and finally a
+    /// read-back of the whole set. A cancelled apply does not throw: the report says which settings were not
+    /// reached.
     /// </summary>
-    public async Task<ProfileReport> ApplyAsync(
-        Profile profile, IReadOnlyList<ProfileTarget> targets, CancellationToken cancellationToken = default)
+    public Task<ProfileReport> ApplyAsync(
+        Profile profile, IReadOnlyList<ProfileTarget> targets, CancellationToken cancellationToken = default) =>
+        RunAsync(profile, targets, interrupt: true, cancellationToken);
+
+    /// <summary>
+    /// The same for something the user did not just ask for, such as the schedule: it cancels nothing and waits
+    /// its turn on each monitor. A later <see cref="ApplyAsync"/> cancels what is left of it.
+    /// </summary>
+    public Task<ProfileReport> ApplyBehindAsync(
+        Profile profile, IReadOnlyList<ProfileTarget> targets, CancellationToken cancellationToken = default) =>
+        RunAsync(profile, targets, interrupt: false, cancellationToken);
+
+    private async Task<ProfileReport> RunAsync(
+        Profile profile, IReadOnlyList<ProfileTarget> targets, bool interrupt, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(targets);
         var assignment = profile.Assign([.. targets.Select(t => t.Session.Id)]);
         var work = new List<Job>();
-        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var token = cancellation.Token;
+        CancellationTokenSource cancellation;
+        CancellationToken token;
 
         lock (_gate)
         {
-            _current?.Cancel();
-            _current = cancellation;
+            cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            token = cancellation.Token;
+            if (interrupt)
+            {
+                _current?.Cancel();
+                _behind.ForEach(c => c.Cancel());
+                _current = cancellation;
+            }
+            else
+            {
+                _behind.Add(cancellation);
+            }
 
             // Queued here, all at once, so that two calls can never wait for each other.
             foreach (var target in targets)
@@ -92,6 +116,8 @@ public sealed class ProfileApplier
                     _current = null;
                 }
 
+                _behind.Remove(cancellation);
+
                 cancellation.Dispose();
             }
         }
@@ -130,7 +156,13 @@ public sealed class ProfileApplier
             return [.. ordered.Select(id => new SettingReport(id, settings[id], _results.GetValueOrDefault(id, unreached)))];
         }
 
-        private static int Rank(string id)
+        /// <summary>
+        /// An ASUS filter may lock or alter the brightness, so it goes off before anything else is written and
+        /// comes on after everything else.
+        /// </summary>
+        private bool TurnsFilterOff(string id) => id == Ids.BlueLight && settings[id] == 0;
+
+        private int Rank(string id)
         {
             if (id == Ids.GameVisual)
             {
@@ -142,13 +174,18 @@ public sealed class ProfileApplier
                 return 1;
             }
 
+            if (id == Ids.BlueLight)
+            {
+                return settings[id] == 0 ? 2 : int.MaxValue;
+            }
+
             int index = 0;
             while (index < FeatureCatalog.All.Count && FeatureCatalog.All[index].Id != id)
             {
                 index++;
             }
 
-            return index + 2;
+            return index + 3;
         }
 
         private static bool IsMode(string id) => id is Ids.GameVisual or Ids.ColorPreset;
@@ -165,7 +202,7 @@ public sealed class ProfileApplier
                 await session.RefreshAsync(CancellationToken.None).ConfigureAwait(false);
             }
 
-            foreach (string id in ordered.Where(IsMode))
+            foreach (string id in ordered.Where(id => IsMode(id) || TurnsFilterOff(id)))
             {
                 if (token.IsCancellationRequested)
                 {
@@ -179,11 +216,12 @@ public sealed class ProfileApplier
                         .ConfigureAwait(false);
                 }
 
-                _wrongMode |= _results[id] is SettingResult.Failed or SettingResult.Locked or SettingResult.Unverified;
+                _wrongMode |= IsMode(id)
+                    && _results[id] is SettingResult.Failed or SettingResult.Locked or SettingResult.Unverified;
             }
 
             // Only now: a mode change brings its own values for the other settings.
-            string[] rest = [.. ordered.Where(id => !IsMode(id))];
+            string[] rest = [.. ordered.Where(id => !IsMode(id) && !TurnsFilterOff(id))];
             await ApplyEachAsync(rest).ConfigureAwait(false);
 
             // One setting can unlock another that came before it.
