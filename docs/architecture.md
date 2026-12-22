@@ -31,7 +31,7 @@ View -> ViewModel -> MonitorSession -> DdcWorker -> ResilientChannel -> GuardedC
 ## Safety
 
 - `WritePolicy` is default deny. A VCP code can be written only if it is listed there, within its value range. Manufacturer codes are writable only on ASUS monitors. Resets, power mode, OSD language, OSD key presses and the toggle registers are not listed, and nothing can add them at run time.
-- The input source needs a confirmation passed with each individual write.
+- The input source needs a confirmation passed with each individual write. It cannot be checked at once, so the session reads it again for about a minute, one attempt each time; a monitor that does not answer meanwhile changes nothing.
 - Every channel is wrapped in `GuardedChannel`, including the probe's. The raw hardware channel is internal to Core.
 - Showing a value never writes: `UserSlider` and the other controls report only what the user did.
 - `DISPLAYCENTER_DRY_RUN=1` applies the policy and then drops the write. `DISPLAYCENTER_DEMO=1` uses simulated monitors and separate settings.

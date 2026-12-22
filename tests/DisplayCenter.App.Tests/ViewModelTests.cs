@@ -1,6 +1,9 @@
+using DisplayCenter.App.Localization;
+using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
 using DisplayCenter.Core.Features;
 using DisplayCenter.Core.Sessions;
+using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App.Tests;
 
@@ -260,6 +263,45 @@ public sealed class ViewModelTests
         var timer = Assert.IsType<ChoiceFeatureViewModel>(h.Vg27.Feature(FeatureCatalog.Ids.Timer));
         Assert.Equal(["Off", "30 min", "40 min", "50 min", "60 min", "90 min"], timer.Options.Select(o => o.Label));
         Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
+    public async Task A_monitor_that_goes_back_from_an_input_is_shown_with_a_neutral_note()
+    {
+        using var h = await Ready();
+        h.Demo.Vg24.FallsBack(Vcp.InputSource, h.InputClock, TimeSpan.FromSeconds(2), 0x12);
+        var input = h.Vg24.Input!;
+        h.Flyout.Choose(input, input.Options.First(o => o.Value == 0x12));
+        h.Flyout.Confirmation!.ConfirmCommand.Execute(null);
+        await h.SettleAsync();
+        Assert.Equal(0x12u, input.Selected!.Value);
+        Assert.False(input.HasNote);
+
+        h.InputClock.Wake();
+        h.InputClock.NextWake();
+        await h.SettleAsync();
+
+        Assert.Equal(0x11u, input.Selected!.Value);
+        Assert.Equal("The monitor went back to HDMI 1. It probably found no signal on HDMI 2.", input.Note);
+        Assert.Equal(input.Note, input.Message);
+        Assert.False(input.IsError);
+        Assert.Equal(MonitorStatus.Ready, h.Vg24.Managed.Status);
+
+        Localizer.Instance.Apply(LanguageChoice.Tr);
+        try
+        {
+            Assert.Equal(
+                "Monitör önceki girişe (HDMI 1) geri döndü. HDMI 2 girişinde sinyal bulamamış olabilir.", input.Note);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(LanguageChoice.En);
+        }
+
+        // The next change takes the note away.
+        input.SetFromUser(input.Options.First(o => o.Value == 0x0F), confirmed: true);
+        await h.SettleAsync();
+        Assert.False(input.HasNote);
     }
 
     [Fact]

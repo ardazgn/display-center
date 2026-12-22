@@ -124,6 +124,7 @@
   <data name="Input.ConfirmBody" xml:space="preserve"><value>The monitor will stop showing this PC. To come back you may have to use the buttons on the monitor.</value></data>
   <data name="Input.ConfirmBodyOther" xml:space="preserve"><value>The monitor will switch to another input. To come back you may have to use the buttons on the monitor.</value></data>
   <data name="Input.ConfirmAction" xml:space="preserve"><value>Switch input</value></data>
+  <data name="Input.Returned" xml:space="preserve"><value>The monitor went back to {0}. It probably found no signal on {1}.</value></data>
   <data name="Monitor.Loading" xml:space="preserve"><value>Reading settings…</value></data>
   <data name="Monitor.NotRespondingShort" xml:space="preserve"><value>Not answering over DDC/CI</value></data>
   <data name="Monitor.NotRespondingTitle" xml:space="preserve"><value>This monitor isn't answering</value></data>

@@ -244,8 +244,10 @@ public class MonitorSessionTests
     [Fact]
     public async Task Input_is_sent_only_when_confirmed_and_not_read_back()
     {
+        // The later reads of the input have tests of their own; here they never come due.
         var monitor = Samples.Asus();
-        using var session = Samples.Session(monitor);
+        using var session = Samples.Session(
+            monitor, options: new() { Clock = new FakeClock(), InputFollowUp = new() { Clock = new ManualClock() } });
         await session.RefreshAsync().Soon();
         int calls = monitor.CallCount;
 
@@ -255,7 +257,7 @@ public class MonitorSessionTests
 
         Assert.Equal(SetOutcome.Sent, await session.SetAsync(Ids.Input, 0x11, confirmed: true).Soon());
         await session.FlushAsync().Soon();
-        Assert.Equal(calls + 1, monitor.CallCount); // the write and nothing else
+        Assert.Equal(calls + 1, monitor.CallCount); // the write and nothing else at once
     }
 
     [Fact]

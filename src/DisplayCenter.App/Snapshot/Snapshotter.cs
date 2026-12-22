@@ -16,6 +16,7 @@ using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
+using DisplayCenter.Core.Timing;
 
 namespace DisplayCenter.App.Snapshot;
 
@@ -72,8 +73,18 @@ internal static class Snapshotter
         var demo = new DemoMonitors();
         using var settings = new SettingsService(new SettingsStore(Path.Combine(state, "settings.json")), Log.None);
         var ui = new WpfDispatcher(Dispatcher.CurrentDispatcher);
+        // Read back at once after an input switch, and keep the note, so that it can be rendered.
+        var followUp = new InputFollowUpOptions
+        {
+            ReadAt = [TimeSpan.Zero],
+            NoteDuration = TimeSpan.FromMinutes(5),
+        };
         using var monitors = new MonitorService(
-            demo, ui, null, () => MonitorService.SessionOptions(settings.Current.ShowExperimental, log), log);
+            demo,
+            ui,
+            null,
+            () => MonitorService.SessionOptions(settings.Current.ShowExperimental, log) with { InputFollowUp = followUp },
+            log);
         var probe = new FixedProbe();
         var context = new ViewModelContext(monitors, settings, ui, probe, new NoClipboard(), log);
         var store = new ProfileStore(Path.Combine(state, "profiles.json"));
@@ -170,6 +181,20 @@ internal static class Snapshotter
         await SettleAsync();
         await Shot("main-confirm", mainView);
         main.CancelConfirmation();
+
+        // A monitor that went back by itself from an input without a signal.
+        demo.Vg24.FallsBack(Vcp.InputSource, SystemClock.Instance, TimeSpan.Zero, 0x12);
+        var returning = Monitor("AUS2420").Input!;
+        main.Page = Monitor("AUS2420");
+        returning.SetFromUser(returning.Options.First(o => o.Value == 0x12), confirmed: true);
+        for (int i = 0; i < 100 && !returning.HasNote; i++)
+        {
+            await Task.Delay(20);
+        }
+
+        await SettleAsync();
+        await Shot("flyout-input-returned", flyoutView);
+        await Page("main-input-returned", Monitor("AUS2420"));
 
         // Conflict banner and linked brightness.
         probe.Running = true;

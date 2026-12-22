@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\DisplayCenter.Core.Tests\ManualClock.cs" Link="ManualClock.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="System.IO" />
   </ItemGroup>

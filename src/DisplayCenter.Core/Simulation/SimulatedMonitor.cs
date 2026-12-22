@@ -1,4 +1,5 @@
 using DisplayCenter.Core.Ddc;
+using DisplayCenter.Core.Timing;
 
 namespace DisplayCenter.Core.Simulation;
 
@@ -26,6 +27,8 @@ public sealed class SimulatedMonitor
     private readonly List<SimulatedCall> _writes = [];
     private readonly List<ModeBank> _banks = [];
     private readonly Dictionary<byte, (byte Code, uint[] Values)> _conditions = [];
+    private (byte Code, uint[] Values, IClock Clock, TimeSpan After)? _fallBack;
+    private (uint Previous, long Since)? _away;
     private int _generation;
     private int _failuresLeft;
     private int _calls;
@@ -134,6 +137,18 @@ public sealed class SimulatedMonitor
         }
     }
 
+    /// <summary>
+    /// Writing one of <paramref name="values"/> takes effect, and once <paramref name="after"/> has passed the
+    /// register is back at what it was before, like a monitor that finds no signal on the input it was sent to.
+    /// </summary>
+    public void FallsBack(byte code, IClock clock, TimeSpan after, params uint[] values)
+    {
+        lock (_gate)
+        {
+            _fallBack = (code, values, clock, after);
+        }
+    }
+
     /// <summary>A written value shows up only after this many reads, like a slow mode switch.</summary>
     public void ApplyWritesAfterReads(byte code, int reads)
     {
@@ -206,6 +221,13 @@ public sealed class SimulatedMonitor
 
     private VcpReply Read(byte code)
     {
+        if (_fallBack is { } fallBack && fallBack.Code == code && _away is { } away
+            && fallBack.Clock.GetElapsedTime(away.Since) >= fallBack.After)
+        {
+            Apply(code, away.Previous);
+            _away = null;
+        }
+
         if (_delayed.TryGetValue(code, out var delayed))
         {
             if (delayed.ReadsLeft == 0)
@@ -235,6 +257,14 @@ public sealed class SimulatedMonitor
         if (_ignored.Contains(code) || _locked.Contains(code) || !ConditionMet(code))
         {
             return;
+        }
+
+        if (_fallBack is { } fallBack && fallBack.Code == code)
+        {
+            // Sent on to another input without a signal, it still returns to the one that had one.
+            _away = fallBack.Values.Contains(value)
+                ? (_away?.Previous ?? _values[code].Current, fallBack.Clock.GetTimestamp())
+                : null;
         }
 
         if (_slow.TryGetValue(code, out int reads))

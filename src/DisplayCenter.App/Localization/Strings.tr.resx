@@ -124,6 +124,7 @@
   <data name="Input.ConfirmBody" xml:space="preserve"><value>Monitör artık bu PC'nin görüntüsünü göstermeyecek. Geri dönmek için monitörün kendi düğmelerini kullanman gerekebilir.</value></data>
   <data name="Input.ConfirmBodyOther" xml:space="preserve"><value>Monitör başka bir girişe geçecek. Geri dönmek için monitörün kendi düğmelerini kullanman gerekebilir.</value></data>
   <data name="Input.ConfirmAction" xml:space="preserve"><value>Girişi değiştir</value></data>
+  <data name="Input.Returned" xml:space="preserve"><value>Monitör önceki girişe ({0}) geri döndü. {1} girişinde sinyal bulamamış olabilir.</value></data>
   <data name="Monitor.Loading" xml:space="preserve"><value>Ayarlar okunuyor…</value></data>
   <data name="Monitor.NotRespondingShort" xml:space="preserve"><value>DDC/CI yanıtı yok</value></data>
   <data name="Monitor.NotRespondingTitle" xml:space="preserve"><value>Bu monitör yanıt vermiyor</value></data>

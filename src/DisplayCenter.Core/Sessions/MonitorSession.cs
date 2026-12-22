@@ -28,6 +28,10 @@ public sealed class MonitorSession : IDisposable
     private MonitorCapabilities? _capabilities;
     private bool _disposed;
 
+    // The reads after an input switch: what stops them, and whether they are still going on.
+    private CancellationTokenSource? _followUp;
+    private bool _followingInput;
+
     /// <summary>Unreachable features in a row after which a refresh gives up on the rest.</summary>
     private const int FailuresBeforeGivingUp = 2;
 
@@ -153,6 +157,7 @@ public sealed class MonitorSession : IDisposable
             entry.Latest = (value, ++entry.Version, confirmed);
             entry.State = FeatureState.Pending;
             entry.Value = value;
+            entry.ReturnedFrom = null;
         }
 
         // Raised before queuing so that it normally precedes the worker's notifications.
@@ -171,7 +176,13 @@ public sealed class MonitorSession : IDisposable
     /// <summary>Lets queued writes finish within the shutdown timeout, then closes the handle.</summary>
     public void Dispose()
     {
-        _disposed = true;
+        lock (_gate)
+        {
+            _disposed = true;
+            _followUp?.Cancel();
+            _followingInput = false;
+        }
+
         _worker.Dispose();
     }
 
@@ -245,7 +256,14 @@ public sealed class MonitorSession : IDisposable
 
             if (!definition.VerifyByReadBack)
             {
+                uint? before;
+                lock (_gate)
+                {
+                    before = entry.Reported;
+                }
+
                 Resolve(entry, version, FeatureState.Confirmed, value, null);
+                StartFollowUp(entry, version, value, before);
                 return SetOutcome.Sent;
             }
 
@@ -332,6 +350,131 @@ public sealed class MonitorSession : IDisposable
     }
 
     /// <summary>
+    /// Reads the input again at the times in <see cref="InputFollowUpOptions"/>. A newer switch replaces the
+    /// reads of an older one, and disposing the session ends them.
+    /// </summary>
+    private void StartFollowUp(Entry entry, long version, uint requested, uint? before)
+    {
+        CancellationToken stop;
+        CancellationTokenSource source;
+        lock (_gate)
+        {
+            if (_disposed || entry.Version != version)
+            {
+                return;
+            }
+
+            _followUp?.Cancel();
+            _followUp = source = new CancellationTokenSource();
+            _followingInput = true;
+            stop = source.Token;
+        }
+
+        // Its own thread: it spends its time waiting, and the waits must not be on the worker's queue.
+        _ = Task.Factory.StartNew(
+            () => FollowInput(entry, version, requested, before, source, stop),
+            CancellationToken.None,
+            TaskCreationOptions.LongRunning,
+            TaskScheduler.Default);
+    }
+
+    private void FollowInput(
+        Entry entry, long version, uint requested, uint? before, CancellationTokenSource source, CancellationToken stop)
+    {
+        var options = _options.InputFollowUp;
+        var clock = options.Clock ?? _options.Clock;
+        long start = clock.GetTimestamp();
+        try
+        {
+            foreach (var at in options.ReadAt)
+            {
+                if (!clock.Delay(at - clock.GetElapsedTime(start), stop))
+                {
+                    return;
+                }
+
+                _worker.RunAsync(_ => ReadInputAgain(entry, version, requested, before)).GetAwaiter().GetResult();
+            }
+
+            lock (_gate)
+            {
+                if (_followUp != source)
+                {
+                    return;
+                }
+
+                _followingInput = false;
+                if (entry.ReturnedFrom is null)
+                {
+                    return;
+                }
+            }
+
+            if (!clock.Delay(options.NoteDuration, stop))
+            {
+                return;
+            }
+
+            lock (_gate)
+            {
+                if (entry.Version != version)
+                {
+                    return;
+                }
+
+                entry.ReturnedFrom = null;
+            }
+
+            Raise(entry.Definition.Id);
+        }
+        catch (Exception e) when (e is ObjectDisposedException or OperationCanceledException)
+        {
+            // The session was closed meanwhile.
+        }
+    }
+
+    /// <summary>One quiet read: a monitor that is on another input and does not answer changes nothing.</summary>
+    private bool ReadInputAgain(Entry entry, long version, uint requested, uint? before)
+    {
+        if (VersionOf(entry) != version)
+        {
+            return false;
+        }
+
+        VcpReply reply;
+        try
+        {
+            reply = _channel.GetOnce(entry.Definition.Code);
+        }
+        catch (DdcException)
+        {
+            return false;
+        }
+
+        // 0 is no input; a monitor in the middle of switching can answer with it.
+        uint value = reply.Current & entry.Definition.ValueMask;
+        if (value == 0)
+        {
+            return false;
+        }
+
+        Record(entry, version, reply);
+        lock (_gate)
+        {
+            uint? returnedFrom = value == before && value != requested ? requested : null;
+            if (entry.Version != version || entry.ReturnedFrom == returnedFrom)
+            {
+                return true;
+            }
+
+            entry.ReturnedFrom = returnedFrom;
+        }
+
+        Raise(entry.Definition.Id);
+        return true;
+    }
+
+    /// <summary>
     /// Records what is now known. The visible state changes only if no newer value has been requested since.
     /// </summary>
     private void Resolve(Entry entry, long version, FeatureState state, uint? confirmed, uint? maximum)
@@ -363,6 +506,9 @@ public sealed class MonitorSession : IDisposable
         bool anyRead = RefreshEntries(_ => true, token);
         lock (_gate)
         {
+            // A monitor just switched to another input may be silent; that is not "not answering".
+            anyRead |= _followingInput && _entries.Exists(e => e.ConfirmedValue is not null);
+
             // Without a capabilities string a feature exists only if its probe was answered.
             if (_capabilities is null)
             {
@@ -525,6 +671,12 @@ public sealed class MonitorSession : IDisposable
             var before = entry.Snapshot();
             if (reply is not { } r)
             {
+                // Expected while the monitor is on another input: keep what is shown.
+                if (_followingInput)
+                {
+                    return;
+                }
+
                 entry.State = entry.ConfirmedValue is null ? FeatureState.Unknown : FeatureState.Failed;
             }
             else if (FeatureCatalog.Evaluate(entry.Definition, r.Current, r.Maximum) == FeatureAvailability.Locked)
@@ -534,8 +686,15 @@ public sealed class MonitorSession : IDisposable
             }
             else
             {
+                uint value = r.Current & entry.Definition.ValueMask;
+                if (value != entry.ConfirmedValue)
+                {
+                    entry.ReturnedFrom = null;
+                }
+
                 entry.State = FeatureState.Confirmed;
-                entry.ConfirmedValue = r.Current & entry.Definition.ValueMask;
+                entry.ConfirmedValue = value;
+                entry.Reported = value;
                 entry.Maximum = r.Maximum;
             }
 
@@ -598,6 +757,11 @@ public sealed class MonitorSession : IDisposable
 
         public uint? Maximum { get; set; }
 
+        /// <summary>The value last read; unlike <see cref="ConfirmedValue"/>, a write alone does not change it.</summary>
+        public uint? Reported { get; set; }
+
+        public uint? ReturnedFrom { get; set; }
+
         /// <summary>Incremented by every accepted write request.</summary>
         public long Version { get; set; }
 
@@ -624,7 +788,11 @@ public sealed class MonitorSession : IDisposable
         {
             if (Maximum is not { } maximum)
             {
-                return new(Definition, Options, State, Value, null, IsVerified) { AllowedValues = AllowedValues };
+                return new(Definition, Options, State, Value, null, IsVerified)
+                {
+                    AllowedValues = AllowedValues,
+                    ReturnedFrom = ReturnedFrom,
+                };
             }
 
             if (_usable is not { } usable || usable.Maximum != maximum)
@@ -633,7 +801,11 @@ public sealed class MonitorSession : IDisposable
             }
 
             uint effective = usable.Values is { Count: > 0 } values ? values[^1] : maximum;
-            return new(Definition, Options, State, Value, effective, IsVerified) { AllowedValues = usable.Values };
+            return new(Definition, Options, State, Value, effective, IsVerified)
+            {
+                AllowedValues = usable.Values,
+                ReturnedFrom = ReturnedFrom,
+            };
         }
     }
 }

@@ -56,6 +56,12 @@ public sealed record FeatureValue(
     public IReadOnlyList<uint> AllowedValues { get; init; } = [];
 
     /// <summary>
+    /// For the input source: the input that was asked for, when the monitor afterwards reported that it was
+    /// back on the one it came from, most likely for lack of a signal. Null otherwise, and again after a while.
+    /// </summary>
+    public uint? ReturnedFrom { get; init; }
+
+    /// <summary>
     /// What <see cref="MonitorSession.SetAsync"/> would write for a requested value: clamped and snapped for
     /// range features, unchanged otherwise.
     /// </summary>
@@ -104,6 +110,26 @@ public sealed class FeatureValueChangedEventArgs(string featureId) : EventArgs
     public string FeatureId { get; } = featureId;
 }
 
+/// <summary>
+/// The input source cannot be checked right after it is written: a monitor may go back by itself some seconds
+/// later, and may not answer while it is away. So it is read again for a while.
+/// </summary>
+public sealed record InputFollowUpOptions
+{
+    /// <summary>When to read the input again, counted from the write, ascending.</summary>
+    public IReadOnlyList<TimeSpan> ReadAt { get; init; } =
+    [
+        TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6), TimeSpan.FromSeconds(10),
+        TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(35), TimeSpan.FromSeconds(60),
+    ];
+
+    /// <summary>How long <see cref="FeatureValue.ReturnedFrom"/> stays after the last of those reads.</summary>
+    public TimeSpan NoteDuration { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Times the reads; <see cref="MonitorSessionOptions.Clock"/> if null.</summary>
+    public IClock? Clock { get; init; }
+}
+
 public sealed record MonitorSessionOptions
 {
     public ResilienceOptions Resilience { get; init; } = new();
@@ -111,6 +137,8 @@ public sealed record MonitorSessionOptions
     public WriteGuardOptions Guard { get; init; } = new();
 
     public IClock Clock { get; init; } = SystemClock.Instance;
+
+    public InputFollowUpOptions InputFollowUp { get; init; } = new();
 
     /// <summary>A previously saved capabilities string; skips the slow and fragile read.</summary>
     public string? CachedCapabilities { get; init; }

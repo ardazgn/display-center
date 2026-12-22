@@ -49,6 +49,37 @@ public sealed class ResilientChannel : IDdcChannel
 
     public string GetCapabilities() => Execute(c => c.GetCapabilities());
 
+    /// <summary>
+    /// One attempt and no retries, for a monitor that may well not answer and must not hold up other work. A
+    /// handle that failed is dropped, so that the next call opens a fresh one.
+    /// </summary>
+    /// <exception cref="DdcException">The attempt failed.</exception>
+    public VcpReply GetOnce(byte code)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Exception? failure = null;
+        _channel ??= TryConnect(ref failure);
+        if (_channel is null)
+        {
+            throw new DdcException("The monitor did not respond.", failure);
+        }
+
+        WaitForSpacing();
+        try
+        {
+            return _channel.Get(code);
+        }
+        catch (DdcException e) when (e is not VcpNotSupportedException)
+        {
+            CloseChannel();
+            throw;
+        }
+        finally
+        {
+            _lastCallEnd = _clock.GetTimestamp();
+        }
+    }
+
     void IDdcChannel.Set(byte code, uint value) => Set(code, value);
 
     /// <exception cref="WriteRefusedException">The policy does not allow this write. Never retried.</exception>

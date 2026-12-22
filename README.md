@@ -32,7 +32,7 @@ These use the standard DDC/CI codes, so they are not tied to a brand. Each one a
 - Speaker volume and mute
 - A quick panel on the tray icon with brightness and input for each monitor
 - One slider for the brightness of all monitors, which keeps the difference between them
-- Each change is read back from the monitor to check that it took effect (the input source cannot be checked this way)
+- Each change is read back from the monitor to check that it took effect (the input source cannot be checked at once, so it is read again for about a minute; see [Switching inputs](#switching-inputs))
 - Model, connection, refresh rate, resolution and the raw capabilities string of each monitor
 - English and Turkish, light and dark themes, Windows high contrast
 
@@ -83,7 +83,7 @@ Any external monitor with working DDC/CI should be usable for the standard setti
 | ASUS VG27VQM | DisplayPort | yes | brightness, contrast, GameVisual (three modes), blue light filter, Shadow Boost, overdrive, crosshair, on-screen timer, FPS counter |
 | ASUS VG24V | HDMI | yes | brightness, contrast |
 
-**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. Other settings, including color temperature and input switching, have only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
+**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. One input switch was tried on the VG24V (see [Switching inputs](#switching-inputs)). Other settings, including color temperature, have only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
 
 Laptop screens do not speak DDC/CI. Display Center changes their brightness through Windows (WMI) instead. **This has not been tested on a laptop.**
 
@@ -123,7 +123,9 @@ DDC/CI is how the PC talks to the monitor. Many monitors have it on already; if 
 
 **After you switch a monitor to another input, it stops showing this PC, and you may need the buttons on the monitor to get back.** DDC/CI may not work over this PC's cable while the monitor shows another input. The app asks for confirmation every time and marks the input it believes this PC is on. If the monitor's input auto-detection is on, the input it reports can be wrong.
 
-Input switching has not been tested on real hardware yet.
+After a switch the app reads the input again several times over about a minute and shows what the monitor reports. A monitor that does not answer while it is away is left as shown. If it reports that it is back on the input it came from, the app says so under the input selector.
+
+One switch has been tried on real hardware: on the VG24V, from HDMI 1 to HDMI 2 with nothing plugged into HDMI 2. The screen went black and the monitor went back to HDMI 1 by itself. Switching to an input that has a signal, switching back from the app and any input switch on the VG27VQM have not been tested. The reading again after a switch, added after that test, has only been tried against simulated monitors.
 
 ## Troubleshooting
 

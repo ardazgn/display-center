@@ -252,6 +252,15 @@ internal sealed class ChoiceFeatureViewModel : FeatureViewModel
         private set => SetProperty(ref _selected, value);
     }
 
+    /// <summary>Says that the monitor went back by itself after an input switch. Not an error.</summary>
+    public string? Note => Snapshot is { ReturnedFrom: { } asked, Value: { } now }
+        ? Text.Format("Input.Returned", NameOf(now), NameOf(asked))
+        : null;
+
+    public bool HasNote => Note is not null;
+
+    public override string? Message => base.Message ?? Note;
+
     /// <summary>The input this PC is probably connected to; null if unclear.</summary>
     public uint? ThisPcValue => _thisPc;
 
@@ -318,11 +327,16 @@ internal sealed class ChoiceFeatureViewModel : FeatureViewModel
     {
         foreach (var item in Options)
         {
-            var known = Snapshot.Options.FirstOrDefault(o => o.Value == item.Value)
-                ?? Definition.KnownOptions.FirstOrDefault(o => o.Value == item.Value);
-            string name = known is null ? Text.Unknown(item.Value) : Text.OptionName(known);
+            string name = NameOf(item.Value);
             item.Label = item.Value == _thisPc ? Text.Format("Input.ThisPc", name) : name;
         }
+    }
+
+    private string NameOf(uint value)
+    {
+        var known = Snapshot.Options.FirstOrDefault(o => o.Value == value)
+            ?? Definition.KnownOptions.FirstOrDefault(o => o.Value == value);
+        return known is null ? Text.Unknown(value) : Text.OptionName(known);
     }
 
     /// <summary>

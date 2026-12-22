@@ -72,8 +72,12 @@
                                    ToolTip="{l:Loc Feature.input}" />
                         <c:PickerBox Grid.Column="1" Margin="0,0,40,0" IsEnabled="{Binding Input.IsEnabled, Mode=OneWay}"
                                      ItemsSource="{Binding Input.Options}" Model="{Binding Input.Selected, Mode=OneWay}"
-                                     UserPicked="OnPicked" AutomationProperties.Name="{Binding Input.AccessibleName}" />
+                                     UserPicked="OnPicked" AutomationProperties.Name="{Binding Input.AccessibleName}"
+                                     AutomationProperties.HelpText="{Binding Input.Note}" />
                     </Grid>
+                    <TextBlock Style="{StaticResource MutedText}" Margin="28,2,40,0" Text="{Binding Input.Note, Mode=OneWay}"
+                               AutomationProperties.LiveSetting="Polite"
+                               Visibility="{Binding Input.HasNote, Mode=OneWay, FallbackValue=Collapsed, Converter={StaticResource Visible}}" />
                 </StackPanel>
             </Border>
         </DataTemplate>

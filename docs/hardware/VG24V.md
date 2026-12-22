@@ -87,7 +87,7 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 
 ## Write tests (2026-12-22)
 
-Only standard codes were written. **No ASUS-specific code and no input switch has been tested.**
+These tests wrote standard codes only; **no ASUS-specific code has been tested.** The one input switch is described in [Input switch test](#input-switch-test-2026-12-22).
 
 Direct writes to this monitor, each read back and then restored:
 
@@ -101,3 +101,16 @@ In the app:
 - The global hotkey Ctrl+Alt+PageUp moved both monitors by 10: this one 12 -> 22, the VG27VQM 8 -> 18.
 - A profile with brightness, contrast and color preset put both monitors back. Only brightness differed from the
   profile, so only brightness was actually written; contrast and color preset writes were not exercised by it.
+
+## Input switch test (2026-12-22)
+
+The owner switched the input in the app from HDMI 1 to HDMI 2, where nothing was plugged in. The switch worked: the
+screen went black. With no signal there, the monitor went back to HDMI 1 by itself. The app kept showing HDMI 2.
+Read a little later with the probe, `0x60` was 17 (HDMI 1), so the monitor reports where it really is.
+
+The app has since been changed to read the input again after a switch. That change has only been tried against
+simulated monitors. How long the monitor takes to go back, and whether it answers while it is away, were not
+measured.
+
+Not tested: switching to an input that has a signal, switching back from the app, and any input switch on the
+VG27VQM.

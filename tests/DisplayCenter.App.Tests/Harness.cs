@@ -1,5 +1,6 @@
 using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
+using DisplayCenter.Core.Tests;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Sessions;
@@ -140,6 +141,7 @@ internal sealed class Harness : IDisposable
             () => MonitorService.SessionOptions(Settings.Current.ShowExperimental, Log.None) with
             {
                 Clock = new InstantClock(),
+                InputFollowUp = new() { Clock = InputClock },
             },
             Log.None);
         Context = new ViewModelContext(Service, Settings, ui ?? Ui, new FakeProbe(), Clipboard, Log.None)
@@ -160,6 +162,9 @@ internal sealed class Harness : IDisposable
     }
 
     public const string ExePath = @"C:\Apps\Display Center\DisplayCenter.exe";
+
+    /// <summary>Times the reads after an input switch: they happen only when a test says so.</summary>
+    public ManualClock InputClock { get; } = new();
 
     /// <summary>Time as the view models see it: it passes only when a test says so.</summary>
     public InstantClock Time { get; } = new();
