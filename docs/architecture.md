@@ -30,15 +30,29 @@ View -> ViewModel -> MonitorSession -> DdcWorker -> ResilientChannel -> GuardedC
 
 ## Screen tools
 
-The crosshair and the timer are drawn by the app itself and involve no DDC/CI.
+The crosshair, the timer and the FPS counter are drawn by the app itself and involve no DDC/CI.
 
 - `Core/Overlay` holds what needs no UI: settings and their limits, centring and the nine places, the crosshair drawn pixel by pixel, and `CountdownTimer`.
 - The timer keeps only a start time and reads `IElapsedClock` when asked. The real clock is `QueryInterruptTime`, which is monotonic and includes sleep and hibernation.
 - `ScreenToolsViewModel` owns the settings and the running timer. `OverlayPresenter` turns them into windows: one `OverlaySlot` per tool, which has a window only while the tool is on and redraws only when its key (settings, text, screen) changes.
 - `OverlayWindow` is a plain layered window that is handed a `PixelImage` with a position and size in physical pixels (`UpdateLayeredWindow`). It is not a WPF window, so scaling never resamples the picture.
 - Screens are read again on display, device, resume and unlock messages and on `WM_DPICHANGED`. A chosen monitor is stored by its device path; while it is away the primary monitor is used.
+- The timer and the counter are lines of text on a panel (`PanelLook`, drawn by `PanelImage`). A panel can be given its widest text, so that it keeps its size.
 
-For another overlay (such as a frame counter): give it settings with an `OverlayPlacement`, a slot in `OverlayPresenter` that renders its picture (`TimerImage` draws text on a panel), and a card built from the row view models in `ViewModels/OverlayParts.cs`, whose templates are in `Views/OverlayTemplates.xaml`.
+For another overlay: give it settings with an `OverlayPlacement`, a slot in `OverlayPresenter`, and a card built from the row view models in `ViewModels/OverlayParts.cs`, whose templates are in `Views/OverlayTemplates.xaml`.
+
+## FPS counter
+
+```
+FrameFeed (own thread, 4 polls a second) -> FrameSampler -> FrameRateMonitor
+      | UI thread
+FpsCounterViewModel -> CounterVisibility, CounterText -> OverlayPresenter
+```
+
+- The feed exists only while the counter is on; off means no session, thread or timer. Stopping only signals the thread, which closes the session; the next one waits for it. Exit waits up to six seconds.
+- `FrameSampler` retries a failed or lost session after 2, 5, 15, 30 and 60 seconds, then gives up until the counter is turned off and on or the PC wakes. After a minute of running it starts counting again. Without permission nothing is retried.
+- `CounterVisibility` keeps the counter for 750 ms after its program leaves the front, longer than the target's debounce, so it does not blink.
+- The number changes at most twice a second. The monitor of the measured window is matched to a screen by its bounds.
 
 ## Safety
 
@@ -50,7 +64,7 @@ For another overlay (such as a frame counter): give it settings with an `Overlay
 
 ## Frame rate
 
-`Core/Frames` measures the frame rate of the foreground program. It only reads, and the app does not use it yet; `DisplayCenter.Probe --fps` does.
+`Core/Frames` measures the frame rate of the foreground program. It only reads. The FPS counter and `DisplayCenter.Probe --fps` use it.
 
 ```
 ETW session -> EtwFrameSource (IFrameSource) -> FrameRateMonitor -> ProcessFrameTable -> FrameStatistics
@@ -59,7 +73,8 @@ ETW session -> EtwFrameSource (IFrameSource) -> FrameRateMonitor -> ProcessFrame
 
 - `EtwFrameSource` runs a real-time session named `DisplayCenter-FrameRate` with the present events of DXGI and Direct3D 9 only. The trace calls are behind `IEtwApi`, so the session's life is tested without one. `PresentDecoder` records the event ids and payload layouts.
 - Presents arrive on the source's thread, up to about a quarter of a second late. `FrameRateMonitor.Poll` is called from one thread and returns the source's state, the target and its numbers.
-- Starting needs administrator rights or "Performance Log Users"; `FrameAccess.Check` says which applies. Nothing changes permissions.
+- Starting needs administrator rights or "Performance Log Users"; `FrameAccess.Check` says which applies.
+- The only thing that changes a permission is `FrameAccessGrant`, after the user confirms: the app starts itself elevated with `--grant-frame-access <SID>`. `Program.Main` handles that before anything else: the argument must have the form of a user SID, the account is added to the group with the well-known SID S-1-5-32-559, and the exit code is the result. The elevated start and the group call are behind `IProcessStarter` and `ILocalGroup`.
 - A killed process leaves its session running until the next start stops it, or until Windows restarts.
 
 ## Verified features

@@ -20,6 +20,10 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 |---|---|
 | ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings of the VG27VQM: picture mode, filters, overdrive, crosshair, timer and FPS counter](docs/images/asus.png) |
 
+| Screen tools: the FPS counter |
+|---|
+| ![Screen tools page showing the FPS counter card with a preview and its settings](docs/images/screen-tools.png) |
+
 ## Features
 
 ### Standard settings
@@ -44,10 +48,11 @@ Apply a profile from the Profiles page, the quick panel, the tray menu or a hotk
 
 ### Screen tools
 
-A crosshair and a timer that Display Center draws on the screen itself, so they work with any monitor. Both are off until you turn them on under **Screen tools** or in the tray menu. Clicks go through them and they never take the focus.
+A crosshair, a timer and an FPS counter that Display Center draws on the screen itself, so they work with any monitor. All are off until you turn them on under **Screen tools** or in the tray menu. Clicks go through them and they never take the focus.
 
 - **Crosshair**: cross, dot, T, circle or circle with dot, in any color, with size, thickness, center gap, outline and opacity, at the center of the monitor you choose, with an offset in pixels. Sizes are physical pixels, so Windows scaling does not change them. On a screen with an even number of pixels, an even thickness (for a dot or circle, an even size) is exactly centered; an odd one is half a pixel off.
 - **Timer**: counts down or up, from 1 second to 24 hours, at one of nine places on a monitor. At the end it changes color and, if you like, plays a Windows sound. Time spent asleep counts. A running timer is not remembered after the app exits.
+- **FPS counter**: frames per second of the program in front, and if you like the frame time and the 1% low, at the top left of that program's monitor (or anywhere you put it). By default it appears only for programs that look full screen; **Show for any program** lifts that. It needs a permission, described [below](#permission-for-the-fps-counter).
 
 Limits:
 
@@ -55,6 +60,28 @@ Limits:
 - **Some games do not allow an external crosshair, and their anti-cheat may flag it.** Check the game's rules. Display Center does not hook, inject into or read other programs, and does not try to hide its windows from them or from screen capture; that is no promise that a game accepts them. A monitor's built-in crosshair is drawn by the monitor.
 - Another window that is also "always on top" can cover them for a few seconds.
 - If the chosen monitor is not connected, they appear on the primary one until it is back.
+- An overlay on top of a borderless game can make Windows compose the picture instead of showing the game's frames directly, which may add a little delay. This has not been measured.
+
+The FPS counter in particular:
+
+- "Looks full screen" is a guess: the window covers its monitor and has no title bar. Full screen video passes it too, and a game in an ordinary window does not.
+- It hides when there are no numbers, and shortly after the program leaves the front, for example when you click a window on another monitor.
+- Vulkan and OpenGL games, and some games running as administrator, may give no numbers. The counter then stays hidden. See [Frame rate](#frame-rate---fps) for what the numbers mean.
+- It has not yet been watched over a real game: the measuring has been tried with the probe tool, the counter on screen only with made-up numbers.
+
+#### Permission for the FPS counter
+
+Windows lets only administrators and members of the group **Performance Log Users** read the frame events the counter is made from. If your account is neither, the card says so and offers **Allow…**. After you confirm, the app starts itself once with administrator approval (Windows asks), adds your account to that group and exits that copy; it does nothing else with those rights. Then sign out of Windows and sign in again.
+
+Members of the group can read performance data and event traces of the whole PC, not only frame events, so decide whether you want that. To undo it, run this in PowerShell as administrator, then sign out and in:
+
+```powershell
+Remove-LocalGroupMember -SID S-1-5-32-559 -Member "$env:USERDOMAIN\$env:USERNAME"
+```
+
+If you approve with a different administrator account, run it with your own account name instead of the two variables. The programs are not code signed, so the Windows question names an unknown publisher.
+
+Measuring as a plain member of the group, without administrator rights, has not been tried yet.
 
 ### Hotkeys
 
@@ -64,7 +91,7 @@ Limits:
 | `Ctrl+Alt+PageUp` | Brightness up on all monitors |
 | `Ctrl+Alt+PageDown` | Brightness down on all monitors |
 
-You can change or remove these under **Settings**, and also assign hotkeys to "next profile", to each profile, to switching a monitor's input (which still asks before it switches), and to the crosshair (on or off) and the timer (start or pause, reset, show or hide). Ctrl+Alt is the same as AltGr, so a Ctrl+Alt combination that types a character on any of your keyboard layouts cannot be used, and a default that does is left out. A combination that another program already holds is reported beside its box.
+You can change or remove these under **Settings**, and also assign hotkeys to "next profile", to each profile, to switching a monitor's input (which still asks before it switches), to the crosshair (on or off), the timer (start or pause, reset, show or hide) and the FPS counter (show or hide). Ctrl+Alt is the same as AltGr, so a Ctrl+Alt combination that types a character on any of your keyboard layouts cannot be used, and a default that does is left out. A combination that another program already holds is reported beside its box.
 
 Brightness hotkeys move every monitor by the brightness step (10 by default), keeping the difference between them. The first press after a pause reads the brightness again, so a change made with the monitor's buttons is taken into account.
 
@@ -186,7 +213,7 @@ Limits:
 - Frames made by frame generation (DLSS, FSR, driver features) may not be counted the way you expect.
 - Programs that draw in a second process, such as browsers, show no data.
 
-The measuring has been tested with made-up events only. **It has not yet been run on real hardware with permission**, so no number has been compared with another tool.
+The measuring has been tried on real hardware once: run as administrator, with one game (FiveM, through DXGI), for 90 seconds, at mostly 200 to 235 FPS, which the owner of the PC says matched the game's own counter. No other game, no Direct3D 9 program and no run as a group member without administrator rights has been tried.
 
 Reports from other monitors are the way experimental settings become verified. Open an issue with the **Monitor report** template and attach the probe output. The report does not include the monitor's serial number or its Windows device path.
 
@@ -218,6 +245,8 @@ To do its work it reads:
 - the names of running processes (to warn about DisplayWidget)
 - its own **Start with Windows** entry
 
+While the FPS counter is on, it also reads the foreground window (its size, monitor and program name) and the events Windows raises when any program presents a frame: which process and when. They are kept in memory for a few seconds to work out the numbers. Nothing is stored or sent.
+
 It is told by Windows about its own hotkeys and about display, device, power and unlock events. It does not watch other key presses. It puts text on the clipboard only when you press **Copy**.
 
 ## Build from source
@@ -234,7 +263,7 @@ Build output goes to `%USERPROFILE%\.build\display-center`, outside the source f
 
 Two environment variables help during development:
 
-- `DISPLAYCENTER_DEMO=1` uses simulated monitors and sends nothing to hardware. The screen tools still draw on your real screen.
+- `DISPLAYCENTER_DEMO=1` uses simulated monitors and sends nothing to hardware. The screen tools still draw on your real screen, and the FPS counter still measures if the account may; the **Allow…** button does nothing.
 - `DISPLAYCENTER_DRY_RUN=1` uses the real monitors but sends no writes.
 
 ```powershell
