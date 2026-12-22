@@ -118,6 +118,9 @@ internal static class Samples
 
     public static SimulatedMonitor Asus() => new(Pg32Ucwm, Values());
 
+    /// <summary>Options that let unverified ASUS features be written.</summary>
+    public static MonitorSessionOptions Experimental() => new() { Clock = new FakeClock(), AllowUnverified = true };
+
     public static MonitorSession Session(
         SimulatedMonitor monitor,
         string model = "AUS27EA",

@@ -33,12 +33,16 @@ public enum FeatureState
 /// <summary>Immutable snapshot of one setting.</summary>
 /// <param name="Value">For byte-field features this is the low byte only. Null if never confirmed.</param>
 /// <param name="Maximum">Maximum reported by the monitor; meaningful for range features.</param>
+/// <param name="IsVerified">
+/// False for a manufacturer-specific feature nobody has checked on this model. Show it only as experimental.
+/// </param>
 public sealed record FeatureValue(
     FeatureDefinition Definition,
     IReadOnlyList<EnumOption> Options,
     FeatureState State,
     uint? Value,
-    uint? Maximum)
+    uint? Maximum,
+    bool IsVerified)
 {
     public string Id => Definition.Id;
 }
@@ -68,6 +72,12 @@ public enum SetOutcome
 
     /// <summary>Nothing was written: the monitor does not offer the feature, or it has not been read yet.</summary>
     NotSupported,
+
+    /// <summary>
+    /// Nothing was written: the feature is not verified on this model and
+    /// <see cref="MonitorSessionOptions.AllowUnverified"/> is off.
+    /// </summary>
+    Unverified,
 }
 
 public sealed class FeatureValueChangedEventArgs(string featureId) : EventArgs
@@ -96,4 +106,10 @@ public sealed record MonitorSessionOptions
     public int ModeVerifyAttempts { get; init; } = 5;
 
     public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Allow writing manufacturer-specific features nobody has verified on the model ("experimental").</summary>
+    public bool AllowUnverified { get; init; }
+
+    /// <summary>Offer no manufacturer-specific features at all, whatever the model claims to be.</summary>
+    public bool StandardFeaturesOnly { get; init; }
 }

@@ -16,4 +16,13 @@ public class DdcException : Exception
         : base(message, innerException)
     {
     }
+
+    public DdcException(string message, int nativeErrorCode)
+        : base(nativeErrorCode == 0 ? message : $"{message} (error 0x{nativeErrorCode:X8})")
+    {
+        NativeErrorCode = nativeErrorCode;
+    }
+
+    /// <summary>The Win32 error code, or 0 if the failure did not come from Windows.</summary>
+    public int NativeErrorCode { get; }
 }

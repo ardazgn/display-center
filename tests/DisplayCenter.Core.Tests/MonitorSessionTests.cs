@@ -147,7 +147,7 @@ public class MonitorSessionTests
                 monitor.SetValue(Vcp.Brightness, 90, 100);
             }
         };
-        using var session = Samples.Session(monitor);
+        using var session = Samples.Session(monitor, options: Samples.Experimental());
         await session.RefreshAsync().Soon();
 
         Assert.Equal(SetOutcome.Applied, await session.SetAsync(Ids.GameVisual, 1).Soon());
@@ -278,7 +278,7 @@ public class MonitorSessionTests
     {
         var monitor = Samples.Asus();
         monitor.Lock(Vcp.AsusShadowBoost);
-        using var session = Samples.Session(monitor);
+        using var session = Samples.Session(monitor, options: Samples.Experimental());
         await session.RefreshAsync().Soon();
 
         Assert.Equal(FeatureState.Locked, session.GetFeature(Ids.ShadowBoost)!.State);

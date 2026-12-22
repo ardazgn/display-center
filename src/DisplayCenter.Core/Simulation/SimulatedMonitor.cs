@@ -29,7 +29,7 @@ public sealed class SimulatedMonitor
     private int _calls;
 
     /// <param name="capabilities">The capabilities string to report.</param>
-    /// <param name="values">Initial registers. Reading a code without a value fails.</param>
+    /// <param name="values">Initial registers. Reading a code without a value reports it as unsupported.</param>
     public SimulatedMonitor(string capabilities, IReadOnlyDictionary<byte, VcpReply>? values = null)
     {
         CapabilitiesString = capabilities;
@@ -189,7 +189,7 @@ public sealed class SimulatedMonitor
 
         return _values.TryGetValue(code, out var reply)
             ? reply
-            : throw new DdcException($"VCP 0x{code:X2} is not supported.");
+            : throw new VcpNotSupportedException(code);
     }
 
     private void Write(byte code, uint value)

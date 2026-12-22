@@ -3,7 +3,9 @@ using DisplayCenter.Core.Capabilities;
 namespace DisplayCenter.Core.Features;
 
 /// <summary>A feature a particular monitor offers, with the options that can be picked on it.</summary>
-public sealed record SupportedFeature(FeatureDefinition Definition, IReadOnlyList<EnumOption> Options);
+/// <param name="IsVerified">False for a manufacturer-specific feature nobody has checked on this model.</param>
+public sealed record SupportedFeature(
+    FeatureDefinition Definition, IReadOnlyList<EnumOption> Options, bool IsVerified);
 
 public enum FeatureAvailability
 {
@@ -125,16 +127,20 @@ public static class FeatureCatalog
     /// <summary>Settings probed by reading them when the capabilities string cannot be read.</summary>
     public static IReadOnlyList<SupportedFeature> Fallback { get; } =
     [
-        new(Get(Ids.Brightness), []),
-        new(Get(Ids.Contrast), []),
-        new(Get(Ids.Input), []),
+        new(Get(Ids.Brightness), [], IsVerified: true),
+        new(Get(Ids.Contrast), [], IsVerified: true),
+        new(Get(Ids.Input), [], IsVerified: true),
     ];
 
     public static FeatureDefinition Get(string id) =>
         All.FirstOrDefault(f => f.Id == id) ?? throw new ArgumentException($"Unknown feature '{id}'.", nameof(id));
 
     /// <summary>The advertised features. ASUS features are included only when <paramref name="isAsus"/> is true.</summary>
-    public static IReadOnlyList<SupportedFeature> Discover(MonitorCapabilities capabilities, bool isAsus)
+    /// <param name="capabilities">What the monitor advertises.</param>
+    /// <param name="isAsus">Whether the EDID manufacturer is ASUS.</param>
+    /// <param name="model">EDID model, used to look up which ASUS features are verified.</param>
+    public static IReadOnlyList<SupportedFeature> Discover(
+        MonitorCapabilities capabilities, bool isAsus, string? model = null)
     {
         ArgumentNullException.ThrowIfNull(capabilities);
         var result = new List<SupportedFeature>();
@@ -145,7 +151,8 @@ public static class FeatureCatalog
                 continue;
             }
 
-            result.Add(new SupportedFeature(definition, OptionsFor(definition, listed)));
+            result.Add(new SupportedFeature(
+                definition, OptionsFor(definition, listed), VerifiedFeatures.IsVerified(model, definition)));
         }
 
         return result;

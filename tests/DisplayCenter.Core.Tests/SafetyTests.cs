@@ -103,7 +103,7 @@ public class SafetyTests
     {
         var monitor = Samples.Asus();
         using var session = Samples.Session(
-            monitor, options: new() { Clock = new FakeClock(), Guard = new() { DryRun = true } });
+            monitor, options: Samples.Experimental() with { Guard = new() { DryRun = true } });
         await session.RefreshAsync().Soon();
 
         Assert.Equal(SetOutcome.DryRun, await session.SetAsync(FeatureCatalog.Ids.Brightness, 10).Soon());

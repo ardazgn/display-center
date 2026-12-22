@@ -14,7 +14,7 @@ public sealed record ResilienceOptions
 }
 
 /// <summary>
-/// Paces calls, retries failures, and replaces a stale handle once per operation. Every channel obtained
+/// Paces calls, retries transient failures, and replaces a stale handle once per operation. Every channel obtained
 /// from the factory is wrapped in a <see cref="GuardedChannel"/>, so writes cannot bypass the policy.
 /// Not thread safe: use it from one thread (the monitor's <see cref="DdcWorker"/>).
 /// </summary>
@@ -52,6 +52,7 @@ public sealed class ResilientChannel : IDdcChannel
     void IDdcChannel.Set(byte code, uint value) => Set(code, value);
 
     /// <exception cref="WriteRefusedException">The policy does not allow this write. Never retried.</exception>
+    /// <exception cref="VcpNotSupportedException">The monitor does not have the code. Never retried.</exception>
     /// <exception cref="DdcException">All attempts failed.</exception>
     public WriteOutcome Set(byte code, uint value, bool confirmed = false) =>
         Execute(c => c.Set(code, value, confirmed));
@@ -81,6 +82,11 @@ public sealed class ResilientChannel : IDdcChannel
                 try
                 {
                     return call(_channel);
+                }
+                catch (VcpNotSupportedException)
+                {
+                    // A definitive answer from a working handle: neither retrying nor reconnecting helps.
+                    throw;
                 }
                 catch (DdcException e)
                 {

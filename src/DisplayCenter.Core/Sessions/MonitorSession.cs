@@ -28,6 +28,9 @@ public sealed class MonitorSession : IDisposable
     private MonitorCapabilities? _capabilities;
     private bool _disposed;
 
+    /// <summary>Unreachable features in a row after which a refresh gives up on the rest.</summary>
+    private const int FailuresBeforeGivingUp = 2;
+
     /// <param name="id">Identity of the monitor.</param>
     /// <param name="connect">
     /// Opens a raw handle to this monitor, or returns null if it is gone. The session guards every handle.
@@ -38,13 +41,15 @@ public sealed class MonitorSession : IDisposable
         ArgumentNullException.ThrowIfNull(id);
         Id = id;
         _options = options ?? new MonitorSessionOptions();
-        _channel = new ResilientChannel(connect, id.IsAsus, _options.Resilience, _options.Guard, _options.Clock);
+        _channel = new ResilientChannel(connect, IsAsus, _options.Resilience, _options.Guard, _options.Clock);
         _worker = new DdcWorker($"DDC {id.Model}", _options.ShutdownTimeout, _channel.Dispose);
     }
 
     public event EventHandler<FeatureValueChangedEventArgs>? ValueChanged;
 
     public MonitorId Id { get; }
+
+    private bool IsAsus => Id.IsAsus && !_options.StandardFeaturesOnly;
 
     /// <summary>Null until read, or if the monitor's capabilities could not be read.</summary>
     public MonitorCapabilities? Capabilities
@@ -149,6 +154,11 @@ public sealed class MonitorSession : IDisposable
     private SetOutcome? Reject(Entry entry, ref uint value, bool confirmed)
     {
         var definition = entry.Definition;
+        if (!entry.IsVerified && !_options.AllowUnverified)
+        {
+            return SetOutcome.Unverified;
+        }
+
         if (entry.State == FeatureState.Locked)
         {
             return SetOutcome.Locked;
@@ -170,7 +180,7 @@ public sealed class MonitorSession : IDisposable
             return SetOutcome.Refused;
         }
 
-        return WritePolicy.Evaluate(definition.Code, value, Id.IsAsus) switch
+        return WritePolicy.Evaluate(definition.Code, value, IsAsus) switch
         {
             WriteDecision.Forbidden => SetOutcome.Refused,
             WriteDecision.NeedsConfirmation when !confirmed => SetOutcome.NeedsConfirmation,
@@ -357,7 +367,7 @@ public sealed class MonitorSession : IDisposable
             // Fall back to probing below; the next refresh tries the string again.
         }
 
-        var supported = capabilities is null ? FeatureCatalog.Fallback : FeatureCatalog.Discover(capabilities, Id.IsAsus);
+        var supported = capabilities is null ? FeatureCatalog.Fallback : FeatureCatalog.Discover(capabilities, IsAsus, Id.Model);
 
         lock (_gate)
         {
@@ -372,7 +382,7 @@ public sealed class MonitorSession : IDisposable
                 }
                 else
                 {
-                    entry = new Entry(feature.Definition, feature.Options);
+                    entry = new Entry(feature.Definition, feature.Options, feature.IsVerified);
                 }
 
                 _entries.Add(entry);
@@ -395,6 +405,7 @@ public sealed class MonitorSession : IDisposable
         }
 
         bool anyRead = false;
+        int failures = 0;
         foreach (var entry in entries)
         {
             if (token.IsCancellationRequested)
@@ -402,39 +413,77 @@ public sealed class MonitorSession : IDisposable
                 break;
             }
 
-            if (entry.Definition.Id != exceptId)
+            if (entry.Definition.Id == exceptId)
             {
-                anyRead |= ReadEntry(entry);
+                continue;
+            }
+
+            // An unreachable monitor costs every feature a full round of retries, so stop asking.
+            if (failures >= FailuresBeforeGivingUp)
+            {
+                Record(entry, VersionOf(entry), null);
+                continue;
+            }
+
+            switch (ReadEntry(entry))
+            {
+                case ReadResult.Answered:
+                    anyRead = true;
+                    failures = 0;
+                    break;
+                case ReadResult.NotSupported:
+                    // The monitor did answer, so it is reachable.
+                    failures = 0;
+                    break;
+                default:
+                    failures++;
+                    break;
             }
         }
 
         return anyRead;
     }
 
-    private bool ReadEntry(Entry entry)
+    private ReadResult ReadEntry(Entry entry)
     {
-        long version;
-        lock (_gate)
-        {
-            version = entry.Version;
-        }
-
+        long version = VersionOf(entry);
         VcpReply? reply = null;
+        var result = ReadResult.Answered;
         try
         {
             reply = _channel.Get(entry.Definition.Code);
         }
+        catch (VcpNotSupportedException)
+        {
+            result = ReadResult.NotSupported;
+        }
         catch (DdcException)
         {
             // Reported through the feature state.
+            result = ReadResult.Failed;
         }
 
+        Record(entry, version, reply);
+        return result;
+    }
+
+    private long VersionOf(Entry entry)
+    {
+        lock (_gate)
+        {
+            return entry.Version;
+        }
+    }
+
+    /// <summary>Stores the result of a read; null means the value could not be read.</summary>
+    private void Record(Entry entry, long version, VcpReply? reply)
+    {
         lock (_gate)
         {
             // A read must never overwrite a value the user has since requested.
             if (entry.Version != version || entry.State == FeatureState.Pending)
             {
-                return reply is not null;
+                return;
             }
 
             var before = entry.Snapshot();
@@ -460,14 +509,13 @@ public sealed class MonitorSession : IDisposable
             bool deadProbe = _capabilities is null && entry.State == FeatureState.Unknown;
             if (deadProbe || (entry.Announced && entry.Snapshot() == before))
             {
-                return reply is not null;
+                return;
             }
 
             entry.Announced = true;
         }
 
         Raise(entry.Definition.Id);
-        return reply is not null;
     }
 
     private void Raise(string featureId)
@@ -491,9 +539,18 @@ public sealed class MonitorSession : IDisposable
         }
     }
 
-    private sealed class Entry(FeatureDefinition definition, IReadOnlyList<EnumOption> options)
+    private enum ReadResult
+    {
+        Answered,
+        NotSupported,
+        Failed,
+    }
+
+    private sealed class Entry(FeatureDefinition definition, IReadOnlyList<EnumOption> options, bool isVerified)
     {
         public FeatureDefinition Definition { get; } = definition;
+
+        public bool IsVerified { get; } = isVerified;
 
         public IReadOnlyList<EnumOption> Options { get; set; } = options;
 
@@ -513,6 +570,6 @@ public sealed class MonitorSession : IDisposable
 
         public bool Announced { get; set; }
 
-        public FeatureValue Snapshot() => new(Definition, Options, State, Value, Maximum);
+        public FeatureValue Snapshot() => new(Definition, Options, State, Value, Maximum, IsVerified);
     }
 }
