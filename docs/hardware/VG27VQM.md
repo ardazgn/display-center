@@ -104,8 +104,8 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 
 ## Things that do not fit the assumptions
 
-- `0xEE` is **not advertised** but answers 0 of 1. The catalog only offers advertised codes, so ELMB does not appear
-  for this monitor. Whether `0xEE` is ELMB here is unknown.
+- `0xEE` is **not advertised** but answers 0 of 1. It turned out to be ELMB, see
+  [Reading session](#reading-session-with-asuss-program-2026-12-22).
 - `0xE2` lists `00 01` and reads 1 of 1: a two-state setting. It cannot be the PG32UCWM's HDR preset register.
 - `0xE3` lists `00`-`06`, the older crosshair style set, and reports a maximum of 5. The catalog names them Style 1
   to Style 6.
@@ -171,3 +171,31 @@ Limits of this evidence:
 Open observation: after the first round the color preset (`0x14`) had changed from 5 (6500 K) to 11 (User 1) and the
 gains from 98/92/93 to 100/100/100. The cause is unknown. The owner may have changed it, or a GameVisual change may
 do it.
+
+## Reading session with ASUS's program (2026-12-22)
+
+The owner changed settings in ASUS DisplayWidget Center (DWC) while a read-only watcher polled the registers. Display
+Center wrote nothing.
+
+| Changed in DWC | Seen |
+|---|---|
+| ELMB on, then off | `0xEE` went 0 -> 1 -> 0 (maximum 1) |
+| Dynamic Shadow Boost on, then off | `0xE5` went 0 -> 3 -> 0 (maximum 3) |
+| color richness: Natural/sRGB, Vivid/DCI-P3, Wide Gamut | `0xDC` stayed 5 and its high byte stayed 0. The only change seen was saturation `0x8A` going from 100 to 50 |
+| saturation back to 100 | `0x8A` followed (50, 98, 100) |
+
+What the app does with this, for this model only:
+
+- **ELMB:** `0xEE` is asked for although the monitor does not list it, and the setting is offered only if the read is
+  answered. It stays experimental until Display Center itself has switched it both ways. All settings are read again
+  after it is written.
+- **Shadow Boost:** level 3 is shown as "Dynamic"; 1 and 2 are the fixed levels.
+- **Color gamut:** no register of its own was found, so there is no such setting.
+
+Limits of this evidence:
+
+- One owner, one monitor, one session. Nothing was written by Display Center, so writing `0xEE` is untried.
+- What ELMB does to the picture, and which settings it locks or excludes here, was not observed.
+- The saturation change with color richness was seen in two separate runs. In the first, brightness also went from 18
+  to 65 between two polls; the cause is unknown.
+- HDR mode, ICC sync, aspect control, variable refresh rate and frame rate boost were not examined.

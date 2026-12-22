@@ -109,7 +109,7 @@ GameVisual mode, blue light filter, Shadow Boost, ELMB, overdrive, crosshair, on
 
 These use manufacturer-specific codes, so what a code does has to be checked on each model. A control appears only on an ASUS monitor that lists its code.
 
-- **VG27VQM:** all of them except ELMB, which it does not list, have been tried on the monitor and are shown like any other setting. Of the GameVisual modes only Cinema, Scenery and Racing were tried. The timer durations are minutes. Which crosshair number draws which shape was not written down, so they are named by number.
+- **VG27VQM:** all of them except ELMB have been tried on the monitor and are shown like any other setting. ELMB, which the monitor does not list, was identified while ASUS's own program switched it, and is experimental because Display Center has not switched it yet. The top Shadow Boost level is the dynamic one and is named so. Of the GameVisual modes only Cinema, Scenery and Racing were tried. The timer durations are minutes. Which crosshair number draws which shape was not written down, so they are named by number.
 - **VG24V:** it lists none of these codes, so it gets no ASUS settings.
 - **Other ASUS models:** nobody has checked these settings, so a control may do something other than its name says, or nothing at all. They are marked as experimental and hidden until you turn on **Settings > Show experimental features**.
 

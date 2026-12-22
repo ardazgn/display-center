@@ -57,7 +57,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="168" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -74,7 +74,8 @@
                           LargeChange="{Binding Step, Mode=OneWay}" UserChanged="OnSliderChanged"
                           AutomationProperties.Name="{Binding AccessibleName}"
                           AutomationProperties.HelpText="{Binding Message}" />
-            <TextBlock Grid.Column="2" Style="{StaticResource NumberText}" Text="{Binding ValueText, Mode=OneWay}" />
+            <TextBlock Grid.Column="2" Style="{StaticResource NumberText}" Width="{Binding ValueWidth, Mode=OneWay}"
+                       Text="{Binding ValueText, Mode=OneWay}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Style="{StaticResource MessageText}"
                        Text="{Binding Message, Mode=OneWay}"
                        Visibility="{Binding HasMessage, Mode=OneWay, Converter={StaticResource Visible}}" />

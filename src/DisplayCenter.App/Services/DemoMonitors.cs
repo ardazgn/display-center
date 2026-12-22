@@ -47,6 +47,7 @@ internal sealed class DemoMonitors : IMonitorSource
             [Vcp.AsusShadowBoost] = new(0, 3),
             [Vcp.AsusBlueLight] = new(0, 5),
             [Vcp.AsusFpsCounter] = new(0, 2),
+            [Vcp.AsusElmb] = new(0, 1), // Not in the capabilities string, as on the real monitor.
         });
         Vg24 = new SimulatedMonitor(Vg24Capabilities, new Dictionary<byte, VcpReply>
         {

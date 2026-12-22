@@ -85,6 +85,8 @@
   <data name="Option.asus.gamevisual.moba" xml:space="preserve"><value>MOBA</value></data>
   <data name="Option.asus.gamevisual.night-vision" xml:space="preserve"><value>Gece görüşü</value></data>
   <data name="Option.asus.gamevisual.srgb-calibrated" xml:space="preserve"><value>sRGB (kalibre)</value></data>
+  <data name="Value.asus.shadow-boost.dynamic" xml:space="preserve"><value>Dinamik</value></data>
+  <data name="Elmb.Help" xml:space="preserve"><value>Görüntüyü karartabilir; mavi ışık filtresi, HDR veya değişken yenileme hızı gibi ayarlarla birlikte çalışmayabilir.</value></data>
   <data name="Option.asus.elmb.off" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Option.asus.elmb.on" xml:space="preserve"><value>Açık</value></data>
   <data name="Option.asus.crosshair.off" xml:space="preserve"><value>Kapalı</value></data>

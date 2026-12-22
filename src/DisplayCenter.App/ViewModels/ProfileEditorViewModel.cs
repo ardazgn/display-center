@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -74,7 +73,9 @@ internal sealed class ProfileSettingViewModel : ObservableObject
 
     public DoubleCollection Ticks { get; }
 
-    public string ValueText => _value.ToString(CultureInfo.InvariantCulture);
+    public string ValueText => RangeFeatureViewModel.ValueLabel(_monitor.Id.Model, FeatureId, _value);
+
+    public double ValueWidth => ModelFacts.HasValueNames(_monitor.Id.Model, FeatureId) ? 64 : 40;
 
     public ObservableCollection<OptionItem> Options { get; } = [];
 

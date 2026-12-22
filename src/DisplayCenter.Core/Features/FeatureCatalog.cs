@@ -12,6 +12,12 @@ public sealed record SupportedFeature(
     /// Empty when any value up to the maximum is fine.
     /// </summary>
     public IReadOnlyList<uint> AllowedValues { get; init; } = [];
+
+    /// <summary>
+    /// The monitor does not list the code (<see cref="ModelFacts.UnlistedCodes"/>), so the setting is offered
+    /// only once a read of it has been answered.
+    /// </summary>
+    public bool OnlyIfAnswered { get; init; }
 }
 
 public enum FeatureAvailability
@@ -120,6 +126,8 @@ public static class FeatureCatalog
             Kind = FeatureKind.Switch,
             IsAsus = true,
             LockedWhenMaximumZero = true,
+            // It may lock or change other settings, so all of them are read again after it is written.
+            IsModeLike = true,
             KnownOptions = Options(Ids.Elmb, (0, "off"), (1, "on")),
         },
         AsusRange(Ids.Overdrive, Vcp.AsusOverdrive),
@@ -167,11 +175,19 @@ public static class FeatureCatalog
                 continue;
             }
 
-            result.Add(new SupportedFeature(
-                definition, OptionsFor(definition, listed), VerifiedFeatures.IsVerified(model, definition))
+            result.Add(Supported(definition, listed, model));
+        }
+
+        foreach (byte code in ModelFacts.UnlistedCodes(model))
+        {
+            if (capabilities.Codes.ContainsKey(code))
             {
-                AllowedValues = AllowedValuesFor(definition, listed),
-            });
+                continue;
+            }
+
+            result.AddRange(All
+                .Where(d => d.Code == code && (isAsus || !d.IsAsus))
+                .Select(d => Supported(d, [], model) with { OnlyIfAnswered = true }));
         }
 
         return result;
@@ -190,6 +206,13 @@ public static class FeatureCatalog
             ? FeatureAvailability.Locked
             : FeatureAvailability.Available;
     }
+
+    private static SupportedFeature Supported(
+        FeatureDefinition definition, IReadOnlyList<ushort> listed, string? model) =>
+        new(definition, OptionsFor(definition, listed), VerifiedFeatures.IsVerified(model, definition))
+        {
+            AllowedValues = AllowedValuesFor(definition, listed),
+        };
 
     private static IReadOnlyList<EnumOption> OptionsFor(FeatureDefinition definition, IReadOnlyList<ushort> listed)
     {

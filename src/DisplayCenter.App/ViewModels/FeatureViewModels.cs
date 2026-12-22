@@ -167,7 +167,16 @@ internal sealed class RangeFeatureViewModel : FeatureViewModel
     /// <summary>How far a wheel notch or Page Up / Page Down moves.</summary>
     public double Step => Id == FeatureCatalog.Ids.Brightness ? BrightnessStep : 5;
 
-    public string ValueText => _value?.ToString(CultureInfo.InvariantCulture) ?? "–";
+    public string ValueText => _value is { } v ? ValueLabel(Monitor.Managed.Id.Model, Id, v) : "–";
+
+    /// <summary>Room for <see cref="ValueText"/>; fixed per setting, so the slider does not move under the mouse.</summary>
+    public double ValueWidth => ModelFacts.HasValueNames(Monitor.Managed.Id.Model, Id) ? 64 : 44;
+
+    /// <summary>The number, or the name the value has on this model.</summary>
+    internal static string ValueLabel(string model, string featureId, uint value) =>
+        ModelFacts.ValueName(model, featureId, value) is { } key
+            ? Text["Value." + key]
+            : value.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The value as a percentage of the maximum, or null if unknown.</summary>
     public int? Percent => _value is { } v && Snapshot.Maximum is > 0
@@ -376,6 +385,10 @@ internal sealed class SwitchFeatureViewModel : FeatureViewModel
         : base(context, monitor, value) => Apply(value);
 
     public bool IsOn => _isOn;
+
+    /// <summary>ELMB says what else it may do; a locked or failed state comes first.</summary>
+    public override string? Message => base.Message
+        ?? (Id == FeatureCatalog.Ids.Elmb ? Text["Elmb.Help"] : null);
 
     public void SetFromUser(bool on)
     {

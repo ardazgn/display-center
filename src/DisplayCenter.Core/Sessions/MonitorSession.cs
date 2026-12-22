@@ -74,7 +74,7 @@ public sealed class MonitorSession : IDisposable
         {
             lock (_gate)
             {
-                return [.. _entries.Select(e => e.Snapshot())];
+                return [.. _entries.Where(e => e.IsOffered).Select(e => e.Snapshot())];
             }
         }
     }
@@ -186,7 +186,7 @@ public sealed class MonitorSession : IDisposable
         _worker.Dispose();
     }
 
-    private Entry? Find(string featureId) => _entries.Find(e => e.Definition.Id == featureId);
+    private Entry? Find(string featureId) => _entries.Find(e => e.Definition.Id == featureId && e.IsOffered);
 
     private SetOutcome? Reject(Entry entry, ref uint value, bool confirmed)
     {
@@ -554,6 +554,7 @@ public sealed class MonitorSession : IDisposable
                     };
                 }
 
+                entry.OnlyIfAnswered = feature.OnlyIfAnswered;
                 _entries.Add(entry);
             }
         }
@@ -681,6 +682,7 @@ public sealed class MonitorSession : IDisposable
             }
             else if (FeatureCatalog.Evaluate(entry.Definition, r.Current, r.Maximum) == FeatureAvailability.Locked)
             {
+                entry.HasAnswered = true;
                 entry.State = FeatureState.Locked;
                 entry.Maximum = r.Maximum;
             }
@@ -692,6 +694,7 @@ public sealed class MonitorSession : IDisposable
                     entry.ReturnedFrom = null;
                 }
 
+                entry.HasAnswered = true;
                 entry.State = FeatureState.Confirmed;
                 entry.ConfirmedValue = value;
                 entry.Reported = value;
@@ -701,7 +704,7 @@ public sealed class MonitorSession : IDisposable
             entry.Value = entry.ConfirmedValue;
 
             // Announce newly discovered features even if unreadable, but not a probe nobody answered.
-            bool deadProbe = _capabilities is null && entry.State == FeatureState.Unknown;
+            bool deadProbe = !entry.IsOffered || (_capabilities is null && entry.State == FeatureState.Unknown);
             if (deadProbe || (entry.Announced && entry.Snapshot() == before))
             {
                 return;
@@ -746,6 +749,13 @@ public sealed class MonitorSession : IDisposable
         public FeatureDefinition Definition { get; } = definition;
 
         public bool IsVerified { get; } = isVerified;
+
+        /// <summary>A setting the monitor does not list does not exist until it has answered a read.</summary>
+        public bool OnlyIfAnswered { get; set; }
+
+        public bool HasAnswered { get; set; }
+
+        public bool IsOffered => !OnlyIfAnswered || HasAnswered;
 
         public IReadOnlyList<EnumOption> Options { get; set; } = options;
 

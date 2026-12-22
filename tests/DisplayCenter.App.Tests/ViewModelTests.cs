@@ -279,6 +279,62 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public async Task Elmb_is_experimental_and_says_what_else_it_may_do()
+    {
+        using var h = await Ready(s => s with { ShowExperimental = true });
+
+        var elmb = Assert.IsType<SwitchFeatureViewModel>(h.Vg27.Feature(FeatureCatalog.Ids.Elmb));
+        Assert.True(elmb.IsExperimental);
+        Assert.True(elmb.IsEnabled);
+        Assert.False(elmb.IsOn);
+        Assert.Contains("darken", elmb.Message);
+        Assert.Null(h.Vg24.Feature(FeatureCatalog.Ids.Elmb));
+
+        // A new profile offers it for this monitor and leaves it unticked.
+        await h.Model.Profiles.NewAsync();
+        var saved = h.Model.Profiles.Editor!.Monitors[0].Settings.Single(s => s.FeatureId == FeatureCatalog.Ids.Elmb);
+        Assert.False(saved.IsIncluded);
+        Assert.Equal(["Off", "On"], saved.Options.Select(o => o.Label));
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Theory]
+    [InlineData("AUS27EA", "Dynamic", "Dinamik")]
+    [InlineData("AUS0000", "3", "3")]
+    public async Task The_top_shadow_boost_level_is_named_on_the_vg27vqm_only(string model, string english, string turkish)
+    {
+        using var h = new Harness();
+        h.Demo.Vg27Model = model;
+        h.Demo.Vg27.SetValue(Vcp.AsusShadowBoost, 3, 3);
+        await h.ScanAsync();
+        await h.Main.Settings.SetShowExperimentalAsync(true);
+        await h.SettleAsync();
+
+        var row = Assert.IsType<RangeFeatureViewModel>(h.Monitor(model).Feature(FeatureCatalog.Ids.ShadowBoost));
+        Assert.Equal(english, row.ValueText);
+        await h.Model.Profiles.NewAsync();
+        var setting = h.Model.Profiles.Editor!.Monitors[0].Settings
+            .Single(s => s.FeatureId == FeatureCatalog.Ids.ShadowBoost);
+        Assert.Equal(english, setting.ValueText);
+        setting.SetValueFromUser(2);
+        Assert.Equal("2", setting.ValueText);
+        setting.SetValueFromUser(3);
+
+        Localizer.Instance.Apply(LanguageChoice.Tr);
+        try
+        {
+            Assert.Equal(turkish, row.ValueText);
+            Assert.Equal(turkish, setting.ValueText);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(LanguageChoice.En);
+        }
+
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
     public async Task A_monitor_that_goes_back_from_an_input_is_shown_with_a_neutral_note()
     {
         using var h = await Ready();

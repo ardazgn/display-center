@@ -79,7 +79,7 @@ ETW session -> EtwFrameSource (IFrameSource) -> FrameRateMonitor -> ProcessFrame
 
 ## Verified features
 
-Standard MCCS features are treated as meaning the same on every monitor. Manufacturer features (`IsAsus` in `FeatureCatalog`) are not: the same code does different things on different models. `VerifiedFeatures` lists, per EDID model, the ones somebody has checked on real hardware. An unverified feature is hidden, and the session refuses to write it, unless the user turns on experimental features.
+Standard MCCS features are treated as meaning the same on every monitor. Manufacturer features (`IsAsus` in `FeatureCatalog`) are not: the same code does different things on different models. `VerifiedFeatures` lists, per EDID model, the ones somebody has checked on real hardware. An unverified feature is hidden, and the session refuses to write it, unless the user turns on experimental features. `ModelFacts` holds what was observed on one model and its capabilities string does not say: codes to ask for although they are not listed (offered only if the read is answered), and names for single levels of a range.
 
 ## Adding a feature
 

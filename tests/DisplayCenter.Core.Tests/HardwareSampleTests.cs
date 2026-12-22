@@ -66,10 +66,11 @@ public class HardwareSampleTests
             [
                 Ids.Brightness, Ids.Contrast, Ids.Input, Ids.ColorPreset, Ids.RedGain, Ids.GreenGain, Ids.BlueGain,
                 Ids.Saturation, Ids.Volume, Ids.Mute, Ids.Sharpness, Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive,
-                Ids.Crosshair, Ids.Timer, Ids.FpsCounter,
+                Ids.Crosshair, Ids.Timer, Ids.FpsCounter, Ids.Elmb,
             ],
             features.Select(f => f.Definition.Id));
-        Assert.All(features, f => Assert.True(f.IsVerified));
+        Assert.All(features, f => Assert.Equal(f.Definition.Id != Ids.Elmb, f.IsVerified));
+        Assert.Equal([Ids.Elmb], features.Where(f => f.OnlyIfAnswered).Select(f => f.Definition.Id));
         Assert.Equal(
             [1, 2, 3, 4, 5, 6, 7, 8],
             features.Single(f => f.Definition.Id == Ids.GameVisual).Options.Select(o => (int)o.Value));

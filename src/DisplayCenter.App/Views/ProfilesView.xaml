@@ -78,7 +78,7 @@
                 </c:UserToggle>
                 <Grid Grid.Column="1" IsEnabled="{Binding IsIncluded, Mode=OneWay}">
                     <DockPanel Visibility="{Binding IsSlider, Converter={StaticResource Visible}}">
-                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource NumberText}" Width="40"
+                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource NumberText}" Width="{Binding ValueWidth}"
                                    Text="{Binding ValueText, Mode=OneWay}" />
                         <c:UserSlider VerticalAlignment="Center" Minimum="{Binding Minimum, Mode=OneWay}"
                                       Maximum="{Binding Maximum, Mode=OneWay}" Ticks="{Binding Ticks, Mode=OneWay}"
