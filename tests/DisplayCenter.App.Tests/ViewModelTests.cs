@@ -140,7 +140,9 @@ public sealed class ViewModelTests
 
         Assert.Equal("30", brightness.ValueText);
         Assert.True(brightness.IsError);
-        Assert.Equal("The monitor did not accept the change.", brightness.Message);
+        Assert.Equal(
+            "The monitor did not accept the change. It may be unavailable in the current picture mode.",
+            brightness.Message);
         Assert.True(brightness.IsEnabled);
     }
 
@@ -269,9 +271,8 @@ public sealed class ViewModelTests
 
         var asus = h.Vg27.Sections.Single(s => s.Kind == SectionKind.Asus);
         Assert.False(asus.HasExperimental);
-        Assert.Equal(7, asus.Rows.Count);
+        Assert.Equal(8, asus.Rows.Count);
         Assert.All(asus.Rows, row => Assert.False(row.IsExperimental));
-        Assert.Null(h.Vg27.Feature(FeatureCatalog.Ids.Elmb));
 
         var timer = Assert.IsType<ChoiceFeatureViewModel>(h.Vg27.Feature(FeatureCatalog.Ids.Timer));
         Assert.Equal(["Off", "30 min", "40 min", "50 min", "60 min", "90 min"], timer.Options.Select(o => o.Label));
@@ -279,12 +280,12 @@ public sealed class ViewModelTests
     }
 
     [Fact]
-    public async Task Elmb_is_experimental_and_says_what_else_it_may_do()
+    public async Task Elmb_is_offered_on_the_vg27vqm_and_says_what_else_it_may_do()
     {
-        using var h = await Ready(s => s with { ShowExperimental = true });
+        using var h = await Ready();
 
         var elmb = Assert.IsType<SwitchFeatureViewModel>(h.Vg27.Feature(FeatureCatalog.Ids.Elmb));
-        Assert.True(elmb.IsExperimental);
+        Assert.False(elmb.IsExperimental);
         Assert.True(elmb.IsEnabled);
         Assert.False(elmb.IsOn);
         Assert.Contains("darken", elmb.Message);

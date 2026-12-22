@@ -117,7 +117,7 @@
   <data name="Experimental.Label" xml:space="preserve"><value>Experimental</value></data>
   <data name="Experimental.Help" xml:space="preserve"><value>Not yet checked on this model; it may do something else or nothing.</value></data>
   <data name="State.Locked" xml:space="preserve"><value>Locked in the monitor's current picture mode.</value></data>
-  <data name="State.WriteFailed" xml:space="preserve"><value>The monitor did not accept the change.</value></data>
+  <data name="State.WriteFailed" xml:space="preserve"><value>The monitor did not accept the change. It may be unavailable in the current picture mode.</value></data>
   <data name="State.ReadFailed" xml:space="preserve"><value>Couldn't read the current value.</value></data>
   <data name="State.Refused" xml:space="preserve"><value>This value can't be written.</value></data>
   <data name="State.OverMaximum" xml:space="preserve"><value>The monitor reports {0}, above its own maximum of {1}.</value></data>

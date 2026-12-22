@@ -235,7 +235,13 @@ public sealed class ProfileTests
     public async Task Sharpness_moves_in_the_steps_the_monitor_lists()
     {
         using var h = await StartAsync();
+        // The demo monitor starts in Racing, which fixes the sharpness.
         var sharpness = Harness.Range(h.Vg27, Ids.Sharpness);
+        Assert.False(sharpness.IsEnabled);
+        h.Demo.Vg27.SetValue(Vcp.DisplayMode, 2, 8);
+        await h.Vg27.Managed.Session.RefreshAsync();
+        h.Ui.Pump();
+        Assert.True(sharpness.IsEnabled);
         Assert.Equal([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], sharpness.Ticks);
 
         sharpness.SetFromUser(34);

@@ -196,7 +196,7 @@ public sealed class MonitorSession : IDisposable
             return SetOutcome.Unverified;
         }
 
-        if (entry.State == FeatureState.Locked)
+        if (entry.State == FeatureState.Locked || entry.IsHeld)
         {
             return SetOutcome.Locked;
         }
@@ -229,6 +229,19 @@ public sealed class MonitorSession : IDisposable
     {
         var definition = entry.Definition;
         bool sent = false;
+        // The mode may have changed while this write was waiting its turn.
+        bool held;
+        lock (_gate)
+        {
+            held = entry.IsHeld;
+        }
+
+        if (held)
+        {
+            Resolve(entry, version, FeatureState.Confirmed, null, null);
+            return SetOutcome.Locked;
+        }
+
         try
         {
             uint raw = value;
@@ -481,6 +494,7 @@ public sealed class MonitorSession : IDisposable
     {
         lock (_gate)
         {
+            entry.ReadFailed &= confirmed is null;
             entry.ConfirmedValue = confirmed ?? entry.ConfirmedValue;
             entry.Maximum = maximum ?? entry.Maximum;
             if (entry.Version != version)
@@ -493,6 +507,26 @@ public sealed class MonitorSession : IDisposable
         }
 
         Raise(entry.Definition.Id);
+        RaiseHeldChanges();
+    }
+
+    /// <summary>Tells about settings that another setting's new value has just locked or unlocked.</summary>
+    private void RaiseHeldChanges()
+    {
+        List<string> changed = [];
+        lock (_gate)
+        {
+            foreach (var entry in _entries)
+            {
+                if (entry.Announced && entry.IsHeld != entry.WasHeld)
+                {
+                    entry.WasHeld = entry.IsHeld;
+                    changed.Add(entry.Definition.Id);
+                }
+            }
+        }
+
+        changed.ForEach(Raise);
     }
 
     private bool Refresh(CancellationToken token)
@@ -557,6 +591,14 @@ public sealed class MonitorSession : IDisposable
                 entry.OnlyIfAnswered = feature.OnlyIfAnswered;
                 _entries.Add(entry);
             }
+
+            foreach (var entry in _entries)
+            {
+                entry.HeldBy = ModelFacts.LockedWhile(Id.Model, entry.Definition.Id) is var (source, value)
+                    && Find(source) is { } other
+                    ? (other, value)
+                    : null;
+            }
         }
     }
 
@@ -587,6 +629,11 @@ public sealed class MonitorSession : IDisposable
             entries = [.. _entries];
         }
 
+        // Whether a setting is locked by another is decided on a fresh look at that one.
+        var sources = entries
+            .Where(e => include(e.Definition.Id))
+            .Select(e => e.HeldBy?.Source)
+            .ToHashSet();
         bool anyRead = false;
         int failures = 0;
         foreach (var entry in entries)
@@ -596,7 +643,7 @@ public sealed class MonitorSession : IDisposable
                 break;
             }
 
-            if (!include(entry.Definition.Id))
+            if (!include(entry.Definition.Id) && !sources.Contains(entry))
             {
                 continue;
             }
@@ -661,6 +708,7 @@ public sealed class MonitorSession : IDisposable
     /// <summary>Stores the result of a read; null means the value could not be read.</summary>
     private void Record(Entry entry, long version, VcpReply? reply)
     {
+        bool changed = true;
         lock (_gate)
         {
             // A read must never overwrite a value the user has since requested.
@@ -670,6 +718,7 @@ public sealed class MonitorSession : IDisposable
             }
 
             var before = entry.Snapshot();
+            entry.ReadFailed = reply is null && !_followingInput;
             if (reply is not { } r)
             {
                 // Expected while the monitor is on another input: keep what is shown.
@@ -705,15 +754,23 @@ public sealed class MonitorSession : IDisposable
 
             // Announce newly discovered features even if unreadable, but not a probe nobody answered.
             bool deadProbe = !entry.IsOffered || (_capabilities is null && entry.State == FeatureState.Unknown);
-            if (deadProbe || (entry.Announced && entry.Snapshot() == before))
+            if (!deadProbe && (!entry.Announced || entry.Snapshot() != before))
             {
-                return;
+                entry.Announced = true;
+                entry.WasHeld = entry.IsHeld;
             }
-
-            entry.Announced = true;
+            else
+            {
+                changed = false;
+            }
         }
 
-        Raise(entry.Definition.Id);
+        if (changed)
+        {
+            Raise(entry.Definition.Id);
+        }
+
+        RaiseHeldChanges();
     }
 
     private void Raise(string featureId)
@@ -772,6 +829,24 @@ public sealed class MonitorSession : IDisposable
 
         public uint? ReturnedFrom { get; set; }
 
+        /// <summary>The other setting, and its value, that fixes this one on this model.</summary>
+        public (Entry Source, uint Value)? HeldBy { get; set; }
+
+        /// <summary>The newest read got no answer.</summary>
+        public bool ReadFailed { get; set; }
+
+        /// <summary><see cref="IsHeld"/> as last announced.</summary>
+        public bool WasHeld { get; set; }
+
+        /// <summary>
+        /// Locked by the other setting. Not while that one is unread or its read failed: a guess must not lock.
+        /// </summary>
+        public bool IsHeld => State != FeatureState.Unknown
+            && HeldBy is var (source, value)
+            && !source.ReadFailed
+            && source.State is not (FeatureState.Unknown or FeatureState.Locked)
+            && source.ConfirmedValue == value;
+
         /// <summary>Incremented by every accepted write request.</summary>
         public long Version { get; set; }
 
@@ -796,9 +871,10 @@ public sealed class MonitorSession : IDisposable
 
         public FeatureValue Snapshot()
         {
+            var state = IsHeld ? FeatureState.Locked : State;
             if (Maximum is not { } maximum)
             {
-                return new(Definition, Options, State, Value, null, IsVerified)
+                return new(Definition, Options, state, Value, null, IsVerified)
                 {
                     AllowedValues = AllowedValues,
                     ReturnedFrom = ReturnedFrom,
@@ -811,7 +887,7 @@ public sealed class MonitorSession : IDisposable
             }
 
             uint effective = usable.Values is { Count: > 0 } values ? values[^1] : maximum;
-            return new(Definition, Options, State, Value, effective, IsVerified)
+            return new(Definition, Options, state, Value, effective, IsVerified)
             {
                 AllowedValues = usable.Values,
                 ReturnedFrom = ReturnedFrom,

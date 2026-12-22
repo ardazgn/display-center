@@ -13,11 +13,11 @@ public static class VerifiedFeatures
     private static readonly FrozenDictionary<string, FrozenSet<string>> ByModel =
         new Dictionary<string, FrozenSet<string>>
         {
-            // ASUS VG27VQM. ELMB stays out until this application has switched it both ways.
+            // ASUS VG27VQM. ELMB is not listed by the monitor; see ModelFacts.
             ["AUS27EA"] = new[]
             {
                 Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive, Ids.Crosshair, Ids.Timer,
-                Ids.FpsCounter,
+                Ids.FpsCounter, Ids.Elmb,
             }.ToFrozenSet(),
             ["AUS2420"] = FrozenSet<string>.Empty, // ASUS VG24V
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);

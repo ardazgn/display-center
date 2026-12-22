@@ -69,7 +69,7 @@ public class HardwareSampleTests
                 Ids.Crosshair, Ids.Timer, Ids.FpsCounter, Ids.Elmb,
             ],
             features.Select(f => f.Definition.Id));
-        Assert.All(features, f => Assert.Equal(f.Definition.Id != Ids.Elmb, f.IsVerified));
+        Assert.All(features, f => Assert.True(f.IsVerified));
         Assert.Equal([Ids.Elmb], features.Where(f => f.OnlyIfAnswered).Select(f => f.Definition.Id));
         Assert.Equal(
             [1, 2, 3, 4, 5, 6, 7, 8],

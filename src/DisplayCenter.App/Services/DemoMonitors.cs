@@ -49,6 +49,8 @@ internal sealed class DemoMonitors : IMonitorSource
             [Vcp.AsusFpsCounter] = new(0, 2),
             [Vcp.AsusElmb] = new(0, 1), // Not in the capabilities string, as on the real monitor.
         });
+        // As on the real monitor: in Racing (5) a sharpness write is accepted and does nothing.
+        Vg27.WritableOnlyWhen(Vcp.Sharpness, Vcp.DisplayMode, 1, 2, 3, 4, 6, 7, 8);
         Vg24 = new SimulatedMonitor(Vg24Capabilities, new Dictionary<byte, VcpReply>
         {
             [Vcp.Brightness] = new(20, 100),

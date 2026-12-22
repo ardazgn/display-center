@@ -37,13 +37,13 @@ public sealed class ModelFactsTests
     }
 
     [Fact]
-    public async Task An_unlisted_code_that_answers_is_offered_as_experimental()
+    public async Task An_unlisted_code_that_answers_is_offered()
     {
         var monitor = Monitor(new(0, 1));
         using var session = await Refreshed(monitor);
 
         var elmb = session.GetFeature(Ids.Elmb)!;
-        Assert.Equal((FeatureState.Confirmed, 0u, false), (elmb.State, elmb.Value!.Value, elmb.IsVerified));
+        Assert.Equal((FeatureState.Confirmed, 0u, true), (elmb.State, elmb.Value!.Value, elmb.IsVerified));
         Assert.Equal(Ids.Elmb, session.Features[^1].Definition.Id);
         Assert.Empty(monitor.Writes);
     }

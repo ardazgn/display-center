@@ -26,5 +26,13 @@ public static class ModelFacts
     public static bool HasValueNames(string? model, string featureId) =>
         Is(model, "AUS27EA") && featureId == Ids.ShadowBoost;
 
+    /// <summary>
+    /// The setting that fixes this one while it reads the given value, or null. The monitor still accepts a write
+    /// and reports a maximum, so nothing else would tell.
+    /// </summary>
+    public static (string FeatureId, uint Value)? LockedWhile(string? model, string featureId) =>
+        // ASUS VG27VQM, 2026-12-22: sharpness stayed 0 with GameVisual on Racing (5) and changed on another mode.
+        Is(model, "AUS27EA") && featureId == Ids.Sharpness ? (Ids.GameVisual, 5u) : null;
+
     private static bool Is(string? model, string known) => string.Equals(model, known, StringComparison.OrdinalIgnoreCase);
 }

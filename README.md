@@ -18,7 +18,7 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 
 | Confirmation before switching inputs | ASUS settings |
 |---|---|
-| ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings of the VG27VQM: picture mode, filters, overdrive, crosshair, timer and FPS counter](docs/images/asus.png) |
+| ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings of the VG27VQM: picture mode, filters, ELMB, overdrive, crosshair, timer and FPS counter](docs/images/asus.png) |
 
 | Schedule |
 |---|
@@ -62,7 +62,7 @@ Lower the brightness or turn on the blue light filter at set times. Each entry h
 - The tray menu shows the next entry and has **Pause until tomorrow**; entries that fall in the pause are skipped.
 - The app has to be running, so turn on **Start with Windows** if you rely on it. It does not wake the PC.
 
-The schedule has only been tried against simulated monitors and a simulated clock.
+The owner tried the schedule on the two monitors above and reported that it worked. An entry firing by itself at its time on real monitors has not been confirmed; that part has only been tried with a simulated clock.
 
 ### Screen tools
 
@@ -85,7 +85,7 @@ The FPS counter in particular:
 - "Looks full screen" is a guess: the window covers its monitor and has no title bar. Full screen video passes it too, and a game in an ordinary window does not.
 - It hides when there are no numbers, and shortly after the program leaves the front, for example when you click a window on another monitor.
 - Vulkan and OpenGL games, and some games running as administrator, may give no numbers. The counter then stays hidden. See [Frame rate](#frame-rate---fps) for what the numbers mean.
-- It has not yet been watched over a real game: the measuring has been tried with the probe tool, the counter on screen only with made-up numbers.
+- It has been tried over one game on real hardware (FiveM), where the owner reported that it worked.
 
 #### Permission for the FPS counter
 
@@ -99,7 +99,7 @@ net localgroup "Performance Log Users" "COMPUTER\name" /delete
 
 Windows translates the group's name, and the app's confirmation shows the command with the names of your PC.
 
-Measuring as a plain member of the group, without administrator rights, has not been tried yet.
+Measuring as a plain member of the group, without administrator rights, has worked on the one PC it was tried on, after signing out and in.
 
 ### Hotkeys
 
@@ -127,7 +127,8 @@ GameVisual mode, blue light filter, Shadow Boost, ELMB, overdrive, crosshair, on
 
 These use manufacturer-specific codes, so what a code does has to be checked on each model. A control appears only on an ASUS monitor that lists its code.
 
-- **VG27VQM:** all of them except ELMB have been tried on the monitor and are shown like any other setting. ELMB, which the monitor does not list, was identified while ASUS's own program switched it, and is experimental because Display Center has not switched it yet. The top Shadow Boost level is the dynamic one and is named so. Of the GameVisual modes only Cinema, Scenery and Racing were tried. The timer durations are minutes. Which crosshair number draws which shape was not written down, so they are named by number.
+- **VG27VQM:** all of them have been tried on the monitor and are shown like any other setting. ELMB, which the monitor does not list, was identified while ASUS's own program switched it and was then switched on and off from Display Center. The top Shadow Boost level is the dynamic one and is named so. Of the GameVisual modes only Cinema, Scenery and Racing were tried. The timer durations are minutes. Which crosshair number draws which shape was not written down, so they are named by number.
+- **Known limit on the VG27VQM:** sharpness is fixed while GameVisual is on Racing, so the app shows it as locked then. It changes in another mode; the modes were not all tried.
 - **VG24V:** it lists none of these codes, so it gets no ASUS settings.
 - **Other ASUS models:** nobody has checked these settings, so a control may do something other than its name says, or nothing at all. They are marked as experimental and hidden until you turn on **Settings > Show experimental features**.
 
@@ -139,10 +140,10 @@ Any external monitor with working DDC/CI should be usable for the standard setti
 
 | Monitor | Connection | Read | Written and verified on hardware |
 |---|---|---|---|
-| ASUS VG27VQM | DisplayPort | yes | brightness, contrast, GameVisual (three modes), blue light filter, Shadow Boost, overdrive, crosshair, on-screen timer, FPS counter |
+| ASUS VG27VQM | DisplayPort | yes | brightness, contrast, GameVisual (three modes), blue light filter, Shadow Boost, ELMB, overdrive, crosshair, on-screen timer, FPS counter, saturation |
 | ASUS VG24V | HDMI | yes | brightness, contrast |
 
-**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. One input switch was tried on the VG24V (see [Switching inputs](#switching-inputs)). Other settings, including color temperature, have only been tried against simulated monitors. Saturation has been read on the VG27VQM and never written. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
+**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. One input switch was tried on the VG24V (see [Switching inputs](#switching-inputs)). ELMB and saturation were later tried on the VG27VQM by the owner, who reported that they worked. Sharpness on that monitor changes only outside the Racing mode. Other settings, including color temperature, have only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
 
 Laptop screens do not speak DDC/CI. Display Center changes their brightness through Windows (WMI) instead. **This has not been tested on a laptop.**
 
@@ -231,7 +232,7 @@ Limits:
 - Frames made by frame generation (DLSS, FSR, driver features) may not be counted the way you expect.
 - Programs that draw in a second process, such as browsers, show no data.
 
-The measuring has been tried on real hardware once: run as administrator, with one game (FiveM, through DXGI), for 90 seconds, at mostly 200 to 235 FPS, which the owner of the PC says matched the game's own counter. No other game, no Direct3D 9 program and no run as a group member without administrator rights has been tried.
+The probe's measuring was first tried on real hardware run as administrator, with one game (FiveM, through DXGI), for 90 seconds, at mostly 200 to 235 FPS, which the owner of the PC says matched the game's own counter. Later the app measured as a group member without administrator rights. No other game and no Direct3D 9 program has been tried.
 
 Reports from other monitors are the way experimental settings become verified. Open an issue with the **Monitor report** template and attach the probe output. The report does not include the monitor's serial number or its Windows device path.
 

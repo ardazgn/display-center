@@ -66,8 +66,8 @@ public class RefreshAndGateTests
     {
         Assert.Equal(
             [
-                Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive, Ids.Crosshair, Ids.Timer,
-                Ids.FpsCounter,
+                Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Elmb, Ids.Overdrive, Ids.Crosshair,
+                Ids.Timer, Ids.FpsCounter,
             ],
             FeatureCatalog.All.Where(f => f.IsAsus && VerifiedFeatures.IsVerified("AUS27EA", f)).Select(f => f.Id));
     }

@@ -60,7 +60,7 @@ Every advertised code plus every code in the feature catalog. "unsupported" mean
 | `0xEA` | yes | 00 01 02 | 0 (0x0000) | 2 (0x0002) | asus.fps-counter |
 | `0xEB` | yes | 00 01 02 03 04 05 06 07 | unsupported |  |  |
 | `0xEC` | yes | 01 | unsupported |  |  |
-| `0xEE` | **no** |  | 0 (0x0000) | 1 (0x0001) | asus.elmb (unverified) |
+| `0xEE` | **no** |  | 0 (0x0000) | 1 (0x0001) | asus.elmb |
 | `0xEF` | yes |  | 194 (0x00C2) | 194 (0x00C2) |  |
 | `0xF0` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
 | `0xF1` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
@@ -122,7 +122,7 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
   `90 AC` and `EF F0`.
 - `0x87` (sharpness) reads 0 and lists 0, 10, ... 100 as values.
 - `0x8A` (saturation) reads 100 of 100, and ASUS's own program shows "Renk Doygunluğu" (saturation) as 100. The app
-  offers it as a standard setting. It has been read only; no write has been tested.
+  offers it as a standard setting. It was read only at that time; see [Owner's check](#owners-check-of-the-package-2026-12-22-evening).
 - `0x60` lists `03 0F 11` (DVI, DisplayPort, HDMI) and reads `0x0F`, matching the connection.
 - No code read a maximum of 0 and none read the locked value `0xFE`, so neither lock rule has been observed here.
 - `0x72` (gamma) is unsupported.
@@ -165,7 +165,7 @@ Limits of this evidence:
 
 - The crosshair shapes were not written down, so they keep the names Style 1 to Style 6.
 - 30 and 60 were the timer values suggested to try. That 40, 50 and 90 are minutes too is inferred from the same scale.
-- Not tested: ELMB (`0xEE`, not advertised), the other GameVisual modes and input switching. Nothing ASUS-specific
+- Not tested then: ELMB (`0xEE`, not advertised; tried later), the other GameVisual modes and input switching. Nothing ASUS-specific
   was tried on the VG24V, which lists none of these codes.
 
 Open observation: after the first round the color preset (`0x14`) had changed from 5 (6500 K) to 11 (User 1) and the
@@ -187,15 +187,41 @@ Center wrote nothing.
 What the app does with this, for this model only:
 
 - **ELMB:** `0xEE` is asked for although the monitor does not list it, and the setting is offered only if the read is
-  answered. It stays experimental until Display Center itself has switched it both ways. All settings are read again
+  answered. All settings are read again
   after it is written.
 - **Shadow Boost:** level 3 is shown as "Dynamic"; 1 and 2 are the fixed levels.
 - **Color gamut:** no register of its own was found, so there is no such setting.
 
 Limits of this evidence:
 
-- One owner, one monitor, one session. Nothing was written by Display Center, so writing `0xEE` is untried.
+- One owner, one monitor, one session. Nothing was written by Display Center in this session.
 - What ELMB does to the picture, and which settings it locks or excludes here, was not observed.
 - The saturation change with color richness was seen in two separate runs. In the first, brightness also went from 18
   to 65 between two polls; the cause is unknown.
 - HDR mode, ICC sync, aspect control, variable refresh rate and frame rate boost were not examined.
+
+## Owner's check of the package (2026-12-22, evening)
+
+A package built from commit `dd67165`, on the owner's PC after a new sign-in.
+
+The owner went through a list that included ELMB on and off, saturation, the schedule, the FPS counter over FiveM
+and start with Windows, and reported that all of it worked. Nothing finer than that was written down. Afterwards
+`0xEE` read 0. ELMB is therefore offered like any other setting.
+
+The app's log shows that it started by itself after sign-in, and that frame rate measuring went from "no permission"
+(error 5) before the new sign-in to running after it.
+
+**Sharpness (`0x87`) is fixed while GameVisual is on Racing (`0xDC` = 5).** In that mode 13 writes of listed values
+(10 to 100) were all sent without an error, but the register read back 0, also a while later, and reported a maximum
+of 100. The owner then switched GameVisual to another mode (Scenery was suggested; the register was not read back)
+and reports that sharpness does change there. Saturation (`0x8A`) changes in Racing too. ASUS manuals of sibling
+models (VG27V series, VG35VQ) say the same of Racing mode; the VG27VQM's own manual was not checked.
+
+The app therefore shows sharpness as locked, for this model only, while GameVisual reads 5, and does not write it.
+The other modes were not gone through one by one.
+
+Still not confirmed on this monitor:
+
+- a saved profile surviving a restart (no profile was stored);
+- a scheduled entry firing by itself at its time (the entry in force had been set by editing);
+- what ELMB does to the picture, and which settings it locks or excludes.

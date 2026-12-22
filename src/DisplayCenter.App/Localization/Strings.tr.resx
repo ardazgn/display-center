@@ -117,7 +117,7 @@
   <data name="Experimental.Label" xml:space="preserve"><value>Deneysel</value></data>
   <data name="Experimental.Help" xml:space="preserve"><value>Bu modelde henüz doğrulanmadı; başka bir şey yapabilir veya hiçbir şey yapmayabilir.</value></data>
   <data name="State.Locked" xml:space="preserve"><value>Monitörün şu anki görüntü modunda kilitli.</value></data>
-  <data name="State.WriteFailed" xml:space="preserve"><value>Monitör değişikliği kabul etmedi.</value></data>
+  <data name="State.WriteFailed" xml:space="preserve"><value>Monitör değişikliği kabul etmedi. Şu anki görüntü modunda kullanılamıyor olabilir.</value></data>
   <data name="State.ReadFailed" xml:space="preserve"><value>Güncel değer okunamadı.</value></data>
   <data name="State.Refused" xml:space="preserve"><value>Bu değer yazılamaz.</value></data>
   <data name="State.OverMaximum" xml:space="preserve"><value>Monitör {0} bildiriyor; kendi üst sınırı olan {1} değerinin üzerinde.</value></data>
