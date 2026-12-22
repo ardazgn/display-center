@@ -254,8 +254,8 @@ internal sealed class AppHost : IDisposable
 
     private List<TrayProfile> TrayProfiles()
     {
-        string? active = _profiles.FindActive()?.Id;
-        return [.. _profiles.Profiles.Select(p => new TrayProfile(p.Id, p.Name, p.Id == active))];
+        var active = _profiles.FindAllActive().Select(p => p.Id).ToHashSet();
+        return [.. _profiles.Profiles.Select(p => new TrayProfile(p.Id, p.Name, active.Contains(p.Id)))];
     }
 
     /// <summary>With no window and no on-screen confirmation in sight, a failure is told from the tray.</summary>

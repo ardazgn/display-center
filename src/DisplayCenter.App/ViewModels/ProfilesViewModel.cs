@@ -52,6 +52,9 @@ internal sealed class ProfileItemViewModel : ObservableObject
 
     public string ApplyName => ViewModelContext.Text.Format("Profiles.ApplyNamed", Name);
 
+    /// <summary>What clicking the profile in the quick panel does.</summary>
+    public string ApplyHint => ViewModelContext.Text.Format("Profiles.ApplyHint", Name);
+
     public string EditName => ViewModelContext.Text.Format("Profiles.EditNamed", Name);
 
     public string DeleteName => ViewModelContext.Text.Format("Profiles.DeleteNamed", Name);
@@ -161,6 +164,24 @@ internal sealed class ProfilesViewModel : ObservableObject
     public IAsyncRelayCommand NewCommand { get; }
 
     public bool HasItems => Items.Count > 0;
+
+    /// <summary>The line above the profiles in the quick panel.</summary>
+    public string Heading
+    {
+        get
+        {
+            var text = ViewModelContext.Text;
+            if (Items.FirstOrDefault(i => i.IsApplying) is { } applying)
+            {
+                return text.Format("Profiles.HeadingApplying", applying.Name);
+            }
+
+            string active = string.Join(", ", Items.Where(i => i.IsActive).Select(i => i.Name));
+            return active.Length == 0
+                ? text["Profiles.HeadingNone"]
+                : text.Format("Profiles.HeadingSelected", active);
+        }
+    }
 
     /// <summary>Set while a profile is being made or changed; the page shows it instead of the list.</summary>
     public ProfileEditorViewModel? Editor
@@ -330,11 +351,13 @@ internal sealed class ProfilesViewModel : ObservableObject
             return;
         }
 
-        string? active = _profiles.FindActive()?.Id;
+        var active = _profiles.FindAllActive().Select(p => p.Id).ToHashSet();
         foreach (var item in Items)
         {
-            item.SetState(item.Id == active, item.Id == _profiles.ApplyingId);
+            item.SetState(active.Contains(item.Id), item.Id == _profiles.ApplyingId);
         }
+
+        OnPropertyChanged(nameof(Heading));
     }
 
     private void Report(ProfileReport? report)

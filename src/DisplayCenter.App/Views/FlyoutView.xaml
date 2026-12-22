@@ -106,55 +106,68 @@
             <!-- Profiles stay in reach however long the list of monitors is. -->
             <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}"
                     Padding="16,10,8,2" Visibility="{Binding Profiles.HasItems, Converter={StaticResource Visible}}">
-                <ScrollViewer MaxHeight="152" VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <StackPanel>
-                        <ItemsControl ItemsSource="{Binding Profiles.Items}" Focusable="False"
-                                      AutomationProperties.Name="{l:Loc Nav.Profiles}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource Chip}" Command="{Binding ApplyCommand}"
-                                            AutomationProperties.Name="{Binding AccessibleName}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock FontSize="12" Margin="0,0,6,0">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                <Setter Property="Text" Value="&#xE73E;" />
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsApplying}" Value="True">
-                                                                <Setter Property="Visibility" Value="Visible" />
-                                                                <Setter Property="Text" Value="&#xE895;" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <ItemsControl ItemsSource="{Binding Profiles.ResultLines}" Focusable="False" Margin="0,0,8,6"
-                                      AutomationProperties.LiveSetting="Polite"
-                                      Visibility="{Binding Profiles.HasResult, Converter={StaticResource Visible}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Style="{StaticResource MutedText}" Foreground="{DynamicResource ErrorBrush}"
-                                               Text="{Binding}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
+                <StackPanel>
+                    <!-- One line whatever the names are, so the panel does not change height with it. -->
+                    <TextBlock Style="{StaticResource MutedText}" Margin="0,0,8,8" Text="{Binding Profiles.Heading}"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                        <TextBlock.ToolTip>
+                            <ToolTip Content="{Binding Profiles.Heading}" />
+                        </TextBlock.ToolTip>
+                    </TextBlock>
+                    <ScrollViewer MaxHeight="152" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding Profiles.Items}" Focusable="False"
+                                          AutomationProperties.Name="{l:Loc Nav.Profiles}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource Chip}" Command="{Binding ApplyCommand}"
+                                                AutomationProperties.Name="{Binding AccessibleName}">
+                                            <!-- An element, not a string, so that a screen reader does not add it to the name. -->
+                                            <Button.ToolTip>
+                                                <ToolTip Content="{Binding ApplyHint}" />
+                                            </Button.ToolTip>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock FontSize="12" Margin="0,0,6,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                    <Setter Property="Text" Value="&#xE73E;" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsApplying}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                    <Setter Property="Text" Value="&#xE895;" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <ItemsControl ItemsSource="{Binding Profiles.ResultLines}" Focusable="False" Margin="0,0,8,6"
+                                          AutomationProperties.LiveSetting="Polite"
+                                          Visibility="{Binding Profiles.HasResult, Converter={StaticResource Visible}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{StaticResource MutedText}" Foreground="{DynamicResource ErrorBrush}"
+                                                   Text="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+                </StackPanel>
             </Border>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

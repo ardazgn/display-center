@@ -53,11 +53,15 @@ internal sealed class ProfileService
     public string? ApplyingId { get; private set; }
 
     /// <summary>The profile the monitors are set to now, or null.</summary>
-    public Profile? FindActive() => ProfileMatcher.FindActive(
-        Profiles,
+    public Profile? FindActive() => ProfileMatcher.FindActive(Profiles, Snapshots());
+
+    /// <summary>That one, and any other that sets the monitors the same way.</summary>
+    public IReadOnlyList<Profile> FindAllActive() => ProfileMatcher.FindAllActive(Profiles, Snapshots());
+
+    private MonitorSnapshot[] Snapshots() =>
         [.. _monitors.Monitors
             .Where(m => m.Status == MonitorStatus.Ready)
-            .Select(m => new MonitorSnapshot(m.Id, m.Session.Features))]);
+            .Select(m => new MonitorSnapshot(m.Id, m.Session.Features))];
 
     public Profile? Find(string id) => Profiles.FirstOrDefault(p => p.Id == id);
 

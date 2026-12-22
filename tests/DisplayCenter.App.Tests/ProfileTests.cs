@@ -111,6 +111,47 @@ public sealed class ProfileTests
     }
 
     [Fact]
+    public async Task The_quick_panel_heading_says_which_profile_the_monitors_are_on()
+    {
+        using var h = await StartAsync();
+        var model = h.Model.Profiles;
+        h.Profiles.Add(Make(h, "dim", 5));
+        Assert.Equal("Choose a profile", model.Heading);
+        Assert.Equal("Apply the profile dim", model.Items[0].ApplyHint);
+
+        var seen = new List<string>();
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ProfilesViewModel.Heading))
+            {
+                seen.Add(model.Heading);
+            }
+        };
+        await model.ApplyAsync("dim");
+        await h.SettleAsync();
+
+        Assert.Contains("Applying: dim\u2026", seen);
+        Assert.Equal("Selected profile: dim", model.Heading);
+        Assert.Equal("Selected profile: dim", seen[^1]);
+    }
+
+    [Fact]
+    public async Task Identical_active_profiles_are_all_named_and_marked()
+    {
+        using var h = await StartAsync();
+        var model = h.Model.Profiles;
+        h.Profiles.Add(Make(h, "dim", 5));
+        h.Profiles.Add(Make(h, "other", 90));
+        h.Profiles.Add(Make(h, "night", 5));
+
+        await model.ApplyAsync("dim");
+        await h.SettleAsync();
+
+        Assert.Equal("Selected profile: dim, night", model.Heading);
+        Assert.Equal([true, false, true], model.Items.Select(i => i.IsActive));
+    }
+
+    [Fact]
     public async Task Applying_is_quiet_on_success_and_marks_the_active_profile()
     {
         using var h = await StartAsync();

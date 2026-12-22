@@ -37,6 +37,31 @@ public static class ProfileMatcher
     }
 
     /// <summary>
+    /// The active profile and every other one that sets the connected monitors in exactly the same way, in list
+    /// order. Empty if none is active.
+    /// </summary>
+    public static IReadOnlyList<Profile> FindAllActive(
+        IReadOnlyList<Profile> profiles, IReadOnlyList<MonitorSnapshot> monitors)
+    {
+        if (FindActive(profiles, monitors) is not { } active)
+        {
+            return [];
+        }
+
+        MonitorId[] connected = [.. monitors.Select(m => m.Id)];
+        var wanted = active.Assign(connected).Connected;
+        return [.. profiles.Where(p => SameSettings(p.Assign(connected).Connected, wanted))];
+    }
+
+    private static bool SameSettings(
+        IReadOnlyDictionary<MonitorId, IReadOnlyDictionary<string, uint>> first,
+        IReadOnlyDictionary<MonitorId, IReadOnlyDictionary<string, uint>> second) =>
+        first.Count == second.Count
+        && first.All(monitor => second.TryGetValue(monitor.Key, out var other)
+            && monitor.Value.Count == other.Count
+            && monitor.Value.All(s => other.TryGetValue(s.Key, out uint value) && value == s.Value));
+
+    /// <summary>
     /// The profile after <paramref name="currentId"/> in list order, wrapping around; the first one if the
     /// current one is unknown. Null if there are no profiles.
     /// </summary>

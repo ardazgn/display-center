@@ -189,6 +189,10 @@
   <data name="Profiles.Delete" xml:space="preserve"><value>Sil</value></data>
   <data name="Profiles.MoveUp" xml:space="preserve"><value>Yukarı taşı</value></data>
   <data name="Profiles.MoveDown" xml:space="preserve"><value>Aşağı taşı</value></data>
+  <data name="Profiles.HeadingSelected" xml:space="preserve"><value>Seçili profil: {0}</value></data>
+  <data name="Profiles.HeadingApplying" xml:space="preserve"><value>Uygulanıyor: {0}…</value></data>
+  <data name="Profiles.HeadingNone" xml:space="preserve"><value>Profil seç</value></data>
+  <data name="Profiles.ApplyHint" xml:space="preserve"><value>{0} profilini uygula</value></data>
   <data name="Profiles.ApplyNamed" xml:space="preserve"><value>{0} profilini uygula</value></data>
   <data name="Profiles.EditNamed" xml:space="preserve"><value>{0} profilini düzenle</value></data>
   <data name="Profiles.DeleteNamed" xml:space="preserve"><value>{0} profilini sil</value></data>
