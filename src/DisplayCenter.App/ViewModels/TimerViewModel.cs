@@ -7,9 +7,6 @@ using Limits = DisplayCenter.Core.Overlay.TimerSettings;
 
 namespace DisplayCenter.App.ViewModels;
 
-/// <summary>What the timer's panel shows. Equal looks need no redrawing.</summary>
-internal sealed record TimerLook(string Text, string Color, int BackgroundOpacity, int TextSize);
-
 /// <summary>The timer card, and the running timer itself, which goes on whether or not anything shows it.</summary>
 internal sealed class TimerViewModel : ObservableObject
 {
@@ -78,7 +75,7 @@ internal sealed class TimerViewModel : ObservableObject
 
     public string TimeText => _timer.Text(Settings.CountUp);
 
-    public TimerLook Look => new(
+    public PanelLook Look => new(
         TimeText,
         State == TimerState.Finished ? Settings.EndColor : Settings.Color,
         Settings.BackgroundOpacity,

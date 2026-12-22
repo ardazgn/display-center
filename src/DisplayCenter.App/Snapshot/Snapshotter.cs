@@ -12,6 +12,7 @@ using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Frames;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Profiles;
@@ -93,8 +94,17 @@ internal static class Snapshotter
         var registrar = new FixedRegistrar();
         using var hotkeys = new HotkeyService(registrar, new FixedLayouts(), settings, log);
         var startup = new StartupService(new MemoryRunRegistry(), @"C:\Apps\DisplayCenter.exe", log);
+        var frames = new FixedFrames();
         var model = new AppModel(
-            context, profiles, hotkeys, startup, OverlayServices.None with { Screens = new FixedScreens() });
+            context,
+            profiles,
+            hotkeys,
+            startup,
+            OverlayServices.None with
+            {
+                Screens = new FixedScreens(),
+                Frames = new FrameServices(frames, () => frames.Access, new NoGrant(), @"PC\Sample"),
+            });
         var all = model.Monitors;
         var flyout = model.Flyout;
         var main = model.Main;
@@ -115,7 +125,7 @@ internal static class Snapshotter
             scroller.ScrollToTop();
             await SettleAsync();
             await Shot(name, mainView);
-            for (int i = 2; scroller.VerticalOffset < scroller.ScrollableHeight - 1 && i < 6; i++)
+            for (int i = 2; scroller.VerticalOffset < scroller.ScrollableHeight - 1 && i < 10; i++)
             {
                 scroller.ScrollToVerticalOffset(scroller.VerticalOffset + scroller.ViewportHeight - 40);
                 await SettleAsync();
@@ -269,6 +279,71 @@ internal static class Snapshotter
             tools.Crosshair.SetOn(false);
             tools.Timer.Reset();
             tools.Timer.SetVisible(false);
+            await RenderCounterAsync();
+        }
+
+        // The frame counter's card in every permission state, and the question before asking for it.
+        async Task RenderCounterAsync()
+        {
+            var fps = model.Tools.Fps;
+            var card = new FpsCounterCard { DataContext = fps, Width = 660 };
+            var frame = new Border { Child = card, Padding = new Thickness(12) };
+            frame.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+            frame.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextBrush");
+            frame.SetResourceReference(System.Windows.Documents.TextElement.FontFamilyProperty, "UiFont");
+            System.Windows.Documents.TextElement.SetFontSize(frame, 14);
+            using var cardHost = new Host(frame);
+
+            async Task State(string name, FrameAccessStatus access)
+            {
+                frames.Access = access;
+                await fps.RefreshAccessAsync();
+                await SettleAsync();
+                await Shot(name, frame);
+            }
+
+            var no = new FrameAccessStatus(false, false, GroupMembership.NotMember);
+            var yes = new FrameAccessStatus(false, true, GroupMembership.Member);
+            await State("fps-no-permission", no);
+            await State("fps-sign-in", no with { AccountMembership = GroupMembership.Member });
+            await State("fps-off", yes);
+
+            fps.SetOn(true);
+            frames.Send(FrameSourceState.Running, fullScreen: false);
+            await State("fps-waiting", yes);
+            fps.ShowFrameTime.SetFromUser(true);
+            fps.ShowLow.SetFromUser(true);
+            frames.Send(FrameSourceState.Running, fullScreen: true);
+            await State("fps-showing", yes);
+            frames.Send(FrameSourceState.Failed, error: 1450);
+            await State("fps-failed", yes);
+            fps.SetOn(false);
+            fps.SetOn(true);
+            frames.Send(FrameSourceState.NoPermission, error: 5);
+            await State("fps-on-no-permission", no);
+            fps.SetOn(false);
+
+            main.Page = model.Tools;
+            await SettleAsync();
+            fps.AllowCommand.Execute(null);
+            await SettleAsync();
+            await Shot("fps-confirm", mainView);
+            main.CancelConfirmation();
+
+            // A taller window scrolled to the counter, for the README.
+            frames.Access = yes;
+            await fps.RefreshAccessAsync();
+            fps.ShowFrameTime.SetFromUser(false);
+            fps.ShowLow.SetFromUser(false);
+            mainView.Height = 900;
+            await SettleAsync();
+            var shown = Descendants<FpsCounterCard>(mainView).First();
+            var scroller = mainView.Scroller;
+            scroller.ScrollToVerticalOffset(
+                shown.TransformToAncestor((Visual)scroller.Content).Transform(default).Y - 120);
+            await Shot("readme-tools", mainView);
+            scroller.ScrollToTop();
+            mainView.Height = MainHeight;
         }
 
         async Task RenderProfilesAsync()
@@ -504,6 +579,28 @@ internal static class Snapshotter
             new("one", "VG27VQM", new PixelBox(0, 0, 2560, 1440), 1, true),
             new("two", "VG24V", new PixelBox(2560, 0, 1920, 1080), 1, false),
         ];
+    }
+
+    /// <summary>Frame samples and a permission that are whatever the pictures need.</summary>
+    private sealed class FixedFrames : IFrameFeed
+    {
+        private Action<FrameSample>? _report;
+
+        public FrameAccessStatus Access { get; set; } = new(false, false, GroupMembership.NotMember);
+
+        public void Start(Action<FrameSample> report) => _report = report;
+
+        public void Stop() => _report = null;
+
+        public void Send(FrameSourceState state, bool fullScreen = true, int error = 0) => _report?.Invoke(
+            new FrameSample(
+                new FrameRateReading(
+                    new FrameSourceStatus(state, error),
+                    new FrameTarget(1, "game", true, fullScreen, fullScreen),
+                    state == FrameSourceState.Running ? new FrameSnapshot(214, 4.7, 168) : FrameSnapshot.NoData),
+                Finished: false));
+
+        public void Dispose() => Stop();
     }
 
     private sealed class NoClipboard : IClipboard

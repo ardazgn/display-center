@@ -8,26 +8,27 @@ using DisplayCenter.Core.Overlay;
 namespace DisplayCenter.App.Views;
 
 /// <summary>Draws a short line of text on a dark panel as a picture in physical pixels.</summary>
-internal static class TimerImage
+internal static class PanelImage
 {
     private static readonly Typeface Face = new(
         new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
-    public static PixelImage Draw(TimerLook look, double scale)
+    public static PixelImage Draw(PanelLook look, double scale)
     {
         _ = OverlayColor.TryParse(look.Color, out var color);
-        var text = new FormattedText(
-            look.Text,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            Face,
-            look.TextSize,
-            Brush(255, color.R, color.G, color.B),
-            scale);
+        var ink = Brush(255, color.R, color.G, color.B);
+        FormattedText Measure(string line) => new(
+            line, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, look.TextSize, ink, scale);
+        var text = Measure(look.Text);
+        double textWidth = text.WidthIncludingTrailingWhitespace;
+        if (look.Widest is { } widest)
+        {
+            textWidth = Math.Max(textWidth, Measure(widest).WidthIncludingTrailingWhitespace);
+        }
 
         double padX = look.TextSize * 0.4;
         double padY = look.TextSize * 0.1;
-        int width = (int)Math.Ceiling((text.WidthIncludingTrailingWhitespace + (2 * padX)) * scale);
+        int width = (int)Math.Ceiling((textWidth + (2 * padX)) * scale);
         int height = (int)Math.Ceiling((text.Height + (2 * padY)) * scale);
 
         var visual = new DrawingVisual();

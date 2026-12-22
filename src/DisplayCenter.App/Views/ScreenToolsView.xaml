@@ -59,7 +59,7 @@
                         <TextBlock Style="{StaticResource MutedText}" Text="{l:Loc Tools.Show}" />
                     </StackPanel>
                 </c:UserToggle>
-                <v:OverlayPreview Height="112" Margin="16,0,16,8" Timer="{Binding Look, Mode=OneWay}"
+                <v:OverlayPreview Height="112" Margin="16,0,16,8" Panel="{Binding Look, Mode=OneWay}"
                                   AutomationProperties.Name="{Binding TimeText, Mode=OneWay}" />
 
                 <DockPanel Margin="16,0,16,8">
@@ -86,5 +86,8 @@
                 <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Shortcuts}" Focusable="False" />
             </StackPanel>
         </Border>
+
+        <!-- FPS counter -->
+        <v:FpsCounterCard Margin="0,16,0,0" DataContext="{Binding Fps}" />
     </StackPanel>
 </UserControl>

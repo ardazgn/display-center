@@ -152,6 +152,11 @@ internal sealed class MainViewModel : ShellViewModel
             () => Localizer.Instance["Profiles.DeleteBody"],
             () => Localizer.Instance["Profiles.Delete"],
             () => profiles.Delete(item.Id));
+        tools.Fps.AllowRequested += (_, _) => Ask(
+            () => Localizer.Instance["Tools.Fps.ConfirmTitle"],
+            tools.Fps.ExplainGrant,
+            () => Localizer.Instance["Tools.Fps.ConfirmAction"],
+            () => _ = tools.Fps.GrantAsync());
         monitors.Items.CollectionChanged += (_, _) => KeepSelection();
         KeepSelection();
     }
@@ -179,6 +184,11 @@ internal sealed class MainViewModel : ShellViewModel
             if (ReferenceEquals(value, Settings))
             {
                 Settings.RefreshStartup();
+            }
+
+            if (ReferenceEquals(value, Tools))
+            {
+                _ = Tools.Fps.RefreshAccessAsync();
             }
 
             if (SetProperty(ref _page, value))

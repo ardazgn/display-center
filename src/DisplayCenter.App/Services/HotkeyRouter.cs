@@ -55,6 +55,10 @@ internal sealed class HotkeyRouter(
                 tools.Timer.ToggleVisible();
                 Show(Text["Tools.Timer"], Text[tools.Timer.IsVisible ? "Hud.On" : "Hud.Off"]);
                 break;
+            case HotkeyActionKind.ToggleFpsCounter when tools is not null:
+                tools.Fps.Toggle();
+                Show(Text["Tools.Fps"], Text[tools.Fps.IsOn ? "Hud.On" : "Hud.Off"]);
+                break;
         }
     }
 

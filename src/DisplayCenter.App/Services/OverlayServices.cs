@@ -32,8 +32,14 @@ internal sealed record OverlayServices(
     /// <summary>No screens, no ticking and no sound, for where the tools are not in use.</summary>
     public static OverlayServices None => new(new Nothing(), InterruptClock.Instance, new Nothing(), new Nothing());
 
-    public static OverlayServices Windows() => new(
-        new WindowsScreenSource(), InterruptClock.Instance, new DispatcherTickScheduler(), new SystemAlertSound());
+    /// <summary>The frame counter's part; nothing unless given.</summary>
+    public FrameServices Frames { get; init; } = FrameServices.None;
+
+    public static OverlayServices Windows(FrameServices frames) => new(
+        new WindowsScreenSource(), InterruptClock.Instance, new DispatcherTickScheduler(), new SystemAlertSound())
+    {
+        Frames = frames,
+    };
 
     private sealed class Nothing : IScreenSource, ITickScheduler, IAlertSound
     {

@@ -5,7 +5,7 @@ using DisplayCenter.Core.Overlay;
 namespace DisplayCenter.App.ViewModels;
 
 /// <summary>The "Screen tools" page: what the app itself draws on the screen.</summary>
-internal sealed class ScreenToolsViewModel
+internal sealed class ScreenToolsViewModel : IDisposable
 {
     private readonly IScreenSource _source;
 
@@ -15,12 +15,16 @@ internal sealed class ScreenToolsViewModel
         Screens = _source.Read();
         Crosshair = new CrosshairViewModel(context, shortcuts, () => Screens);
         Timer = new TimerViewModel(context, shortcuts, () => Screens, services);
+        Fps = new FpsCounterViewModel(context, shortcuts, () => Screens, services.Frames);
+        Fps.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         Crosshair.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         Timer.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
         Localizer.Instance.LanguageChanged += (_, _) =>
         {
             Crosshair.Refresh();
             Timer.Refresh();
+            Fps.Refresh();
+            Changed?.Invoke(this, EventArgs.Empty);
         };
     }
 
@@ -30,6 +34,8 @@ internal sealed class ScreenToolsViewModel
     public CrosshairViewModel Crosshair { get; }
 
     public TimerViewModel Timer { get; }
+
+    public FpsCounterViewModel Fps { get; }
 
     public IReadOnlyList<OverlayScreen> Screens { get; private set; }
 
@@ -46,5 +52,8 @@ internal sealed class ScreenToolsViewModel
         ScreensVersion++;
         Crosshair.Refresh();
         Timer.Update();
+        Fps.Refresh();
     }
+
+    public void Dispose() => Fps.Dispose();
 }

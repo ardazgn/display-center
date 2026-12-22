@@ -18,14 +18,15 @@ internal sealed class TrayIcon : IDisposable
     private readonly Forms.ToolStripMenuItem _exit = new();
     private readonly Forms.ToolStripMenuItem _crosshair = new();
     private readonly Forms.ToolStripMenuItem _timer = new();
-    private readonly Func<(bool Crosshair, bool Timer)> _tools;
+    private readonly Forms.ToolStripMenuItem _fps = new();
+    private readonly Func<(bool Crosshair, bool Timer, bool Fps)> _tools;
     private readonly ThemeManager _theme;
     private readonly Forms.ToolStripSeparator _profilesEnd = new();
     private readonly List<Forms.ToolStripMenuItem> _profileItems = [];
     private readonly Func<IReadOnlyList<TrayProfile>> _profiles;
 
     public TrayIcon(
-        ThemeManager theme, Func<IReadOnlyList<TrayProfile>> profiles, Func<(bool Crosshair, bool Timer)> tools)
+        ThemeManager theme, Func<IReadOnlyList<TrayProfile>> profiles, Func<(bool Crosshair, bool Timer, bool Fps)> tools)
     {
         _tools = tools;
         _theme = theme;
@@ -35,15 +36,16 @@ internal sealed class TrayIcon : IDisposable
         _menu.Opening += (_, _) =>
         {
             ListProfiles();
-            (_crosshair.Checked, _timer.Checked) = _tools();
+            (_crosshair.Checked, _timer.Checked, _fps.Checked) = _tools();
         };
         _menu.Items.AddRange(
         [
             _open, new Forms.ToolStripSeparator(), _profilesEnd,
-            _crosshair, _timer, new Forms.ToolStripSeparator(), _rescan, _exit,
+            _crosshair, _timer, _fps, new Forms.ToolStripSeparator(), _rescan, _exit,
         ]);
         _crosshair.Click += (_, _) => CrosshairRequested?.Invoke(this, EventArgs.Empty);
         _timer.Click += (_, _) => TimerRequested?.Invoke(this, EventArgs.Empty);
+        _fps.Click += (_, _) => FpsRequested?.Invoke(this, EventArgs.Empty);
         _open.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
         _rescan.Click += (_, _) => RescanRequested?.Invoke(this, EventArgs.Empty);
         _exit.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
@@ -83,6 +85,9 @@ internal sealed class TrayIcon : IDisposable
 
     /// <summary>Show or hide the timer.</summary>
     public event EventHandler? TimerRequested;
+
+    /// <summary>Show or hide the frame counter.</summary>
+    public event EventHandler? FpsRequested;
 
     /// <summary>A profile was chosen in the menu; the argument is its id.</summary>
     public event EventHandler<string>? ProfileRequested;
@@ -146,6 +151,7 @@ internal sealed class TrayIcon : IDisposable
         _exit.Text = text["Tray.Exit"];
         _crosshair.Text = text["Tray.Crosshair"];
         _timer.Text = text["Tray.Timer"];
+        _fps.Text = text["Tray.Fps"];
         _icon.Text = text["Tray.Tooltip"];
     }
 
@@ -154,7 +160,7 @@ internal sealed class TrayIcon : IDisposable
         bool dark = _theme.IsDark && !SystemParameters.HighContrast;
         _menu.Renderer = dark ? new DarkRenderer() : new Forms.ToolStripProfessionalRenderer();
         var text = dark ? Color.FromArgb(0xF4, 0xF1, 0xEA) : System.Drawing.SystemColors.ControlText;
-        foreach (var item in new[] { _open, _crosshair, _timer, _rescan, _exit })
+        foreach (var item in new[] { _open, _crosshair, _timer, _fps, _rescan, _exit })
         {
             item.ForeColor = text;
         }

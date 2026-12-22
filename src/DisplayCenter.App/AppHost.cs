@@ -70,7 +70,9 @@ internal sealed class AppHost : IDisposable
         _startup = new StartupService(demo ? null : new WindowsRunRegistry(), Environment.ProcessPath, log);
         _messages = new SystemMessageWindow();
         _hotkeys = new HotkeyService(_messages, new WindowsKeyboardLayouts(), _settings, log);
-        _model = new AppModel(context, _profiles, _hotkeys, _startup, OverlayServices.Windows());
+        _model = new AppModel(
+            context, _profiles, _hotkeys, _startup,
+            OverlayServices.Windows(FrameServices.Windows(ui, log, demo)));
         _settings.Changed += OnSettingsChanged;
     }
 
@@ -78,7 +80,10 @@ internal sealed class AppHost : IDisposable
     {
         _application.DispatcherUnhandledException += OnUnhandled;
         _tray = new TrayIcon(
-            _theme, TrayProfiles, () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible));
+            _theme,
+            TrayProfiles,
+            () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible, _model.Tools.Fps.IsOn));
+        _tray.FpsRequested += (_, _) => _model.Tools.Fps.Toggle();
         _tray.CrosshairRequested += (_, _) => _model.Tools.Crosshair.Toggle();
         _tray.TimerRequested += (_, _) => _model.Tools.Timer.ToggleVisible();
         _tray.Pressed += (_, _) => _toggle.Pressed(_flyout?.IsVisible == true);
@@ -108,6 +113,7 @@ internal sealed class AppHost : IDisposable
         _layoutTimer?.Stop();
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
         _overlays?.Dispose();
+        _model.Tools.Dispose();
         _rescans?.Dispose();
         _hotkeys?.Dispose();
         _messages?.Dispose();
@@ -134,16 +140,23 @@ internal sealed class AppHost : IDisposable
     /// <summary>Opens the panel without a tray click (demo mode aid).</summary>
     public void ShowFlyout() => _application.Dispatcher.BeginInvoke(ShowFlyoutPanel);
 
-    /// <summary>The crosshair and the timer. Their windows exist only while they are on.</summary>
+    /// <summary>The screen tools. Their windows exist only while they are on.</summary>
     private void StartOverlays()
     {
         _overlays = new OverlayPresenter(
             _model.Tools,
             () => new OverlayWindow(RefreshScreens),
-            TimerImage.Draw,
+            PanelImage.Draw,
             new DispatcherTickScheduler());
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-        _messages!.RescanNeeded += _ => RefreshScreens();
+        _messages!.RescanNeeded += reason =>
+        {
+            RefreshScreens();
+            if (reason == RescanReason.Resume)
+            {
+                _model.Tools.Fps.Resume();
+            }
+        };
     }
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
@@ -267,6 +280,10 @@ internal sealed class AppHost : IDisposable
             {
                 RefreshValues();
                 _model.Settings.RefreshStartup();
+                if (_model.Main.IsTools)
+                {
+                    _ = _model.Tools.Fps.RefreshAccessAsync();
+                }
             };
         }
 

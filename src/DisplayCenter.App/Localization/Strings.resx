@@ -303,4 +303,35 @@
   <data name="Tools.State.Running" xml:space="preserve"><value>Running</value></data>
   <data name="Tools.State.Paused" xml:space="preserve"><value>Paused</value></data>
   <data name="Tools.State.Finished" xml:space="preserve"><value>Time is up</value></data>
+  <!-- FPS counter -->
+  <data name="Tray.Fps" xml:space="preserve"><value>FPS counter</value></data>
+  <data name="Shortcuts.ToggleFpsCounter" xml:space="preserve"><value>Show or hide the FPS counter</value></data>
+  <data name="Tools.Color.counterGreen" xml:space="preserve"><value>Green (Steam-like)</value></data>
+  <data name="Tools.Fps" xml:space="preserve"><value>FPS counter</value></data>
+  <data name="Tools.Fps.Note" xml:space="preserve"><value>Shows how many frames a second the game in front draws. It appears only for programs that look full screen and only while there are numbers.</value></data>
+  <data name="Tools.Fps.FrameTime" xml:space="preserve"><value>Show frame time</value></data>
+  <data name="Tools.Fps.Low" xml:space="preserve"><value>Show 1% low</value></data>
+  <data name="Tools.Fps.Label" xml:space="preserve"><value>Show the word “FPS”</value></data>
+  <data name="Tools.Fps.AnyProgram" xml:space="preserve"><value>Show for any program</value></data>
+  <data name="Tools.Fps.GameMonitor" xml:space="preserve"><value>The game's monitor</value></data>
+  <data name="Tools.Fps.LowFormat" xml:space="preserve"><value>1% low {0}</value></data>
+  <data name="Tools.Fps.Limits" xml:space="preserve"><value>Vulkan and OpenGL games, and some games running as administrator, may give no numbers. The counter then stays hidden.</value></data>
+  <data name="Tools.Fps.NoPermission" xml:space="preserve"><value>The counter cannot measure yet. Windows lets only administrators and members of the group “Performance Log Users” read frame events, and your account is neither.</value></data>
+  <data name="Tools.Fps.Allow" xml:space="preserve"><value>Allow…</value></data>
+  <data name="Tools.Fps.SignIn" xml:space="preserve"><value>Your account is in the group now. Sign out of Windows and sign in again.</value></data>
+  <data name="Tools.Fps.GrantFailed" xml:space="preserve"><value>The account could not be added (error {0}).</value></data>
+  <data name="Tools.Fps.Showing" xml:space="preserve"><value>Showing on screen.</value></data>
+  <data name="Tools.Fps.WaitingGame" xml:space="preserve"><value>Waiting for a full screen game.</value></data>
+  <data name="Tools.Fps.WaitingProgram" xml:space="preserve"><value>Waiting for a program that draws frames.</value></data>
+  <data name="Tools.Fps.Retrying" xml:space="preserve"><value>Measuring stopped (error {0}). Trying again.</value></data>
+  <data name="Tools.Fps.Failed" xml:space="preserve"><value>Measuring does not work (error {0}). Turn the counter off and on to try again.</value></data>
+  <data name="Tools.Fps.OtherCopy" xml:space="preserve"><value>Another copy of Display Center on this PC is measuring already.</value></data>
+  <data name="Tools.Fps.ConfirmTitle" xml:space="preserve"><value>Allow reading frame events?</value></data>
+  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows lets only administrators and members of the group “Performance Log Users” read frame events. Display Center will add your account to that group, once. Windows will ask for an administrator's approval. Sign out and in again afterwards.
+
+Members of the group can read performance data and event traces of the whole PC.
+
+To undo it, run this in PowerShell as administrator:
+Remove-LocalGroupMember -SID S-1-5-32-559 -Member "{0}"</value></data>
+  <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Continue</value></data>
 </root>

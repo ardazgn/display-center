@@ -303,4 +303,35 @@
   <data name="Tools.State.Running" xml:space="preserve"><value>Çalışıyor</value></data>
   <data name="Tools.State.Paused" xml:space="preserve"><value>Duraklatıldı</value></data>
   <data name="Tools.State.Finished" xml:space="preserve"><value>Süre doldu</value></data>
+  <!-- FPS counter -->
+  <data name="Tray.Fps" xml:space="preserve"><value>FPS sayacı</value></data>
+  <data name="Shortcuts.ToggleFpsCounter" xml:space="preserve"><value>FPS sayacını göster veya gizle</value></data>
+  <data name="Tools.Color.counterGreen" xml:space="preserve"><value>Yeşil (Steam benzeri)</value></data>
+  <data name="Tools.Fps" xml:space="preserve"><value>FPS sayacı</value></data>
+  <data name="Tools.Fps.Note" xml:space="preserve"><value>Öndeki oyunun saniyede kaç kare çizdiğini gösterir. Yalnızca tam ekran görünen programlarda ve sayı varken çıkar.</value></data>
+  <data name="Tools.Fps.FrameTime" xml:space="preserve"><value>Kare süresini göster</value></data>
+  <data name="Tools.Fps.Low" xml:space="preserve"><value>%1 düşük değeri göster</value></data>
+  <data name="Tools.Fps.Label" xml:space="preserve"><value>“FPS” yazısını göster</value></data>
+  <data name="Tools.Fps.AnyProgram" xml:space="preserve"><value>Her programda göster</value></data>
+  <data name="Tools.Fps.GameMonitor" xml:space="preserve"><value>Oyunun monitörü</value></data>
+  <data name="Tools.Fps.LowFormat" xml:space="preserve"><value>%1 düşük {0}</value></data>
+  <data name="Tools.Fps.Limits" xml:space="preserve"><value>Vulkan ve OpenGL oyunları ile yönetici olarak çalışan bazı oyunlar sayı vermeyebilir. O zaman sayaç gizli kalır.</value></data>
+  <data name="Tools.Fps.NoPermission" xml:space="preserve"><value>Sayaç henüz ölçemiyor. Windows kare olaylarını yalnızca yöneticilerin ve “Performance Log Users” grubu üyelerinin okumasına izin verir; hesabınız ikisi de değil.</value></data>
+  <data name="Tools.Fps.Allow" xml:space="preserve"><value>İzin ver…</value></data>
+  <data name="Tools.Fps.SignIn" xml:space="preserve"><value>Hesabınız artık grupta. Windows oturumunu kapatıp yeniden açın.</value></data>
+  <data name="Tools.Fps.GrantFailed" xml:space="preserve"><value>Hesap eklenemedi (hata {0}).</value></data>
+  <data name="Tools.Fps.Showing" xml:space="preserve"><value>Ekranda gösteriliyor.</value></data>
+  <data name="Tools.Fps.WaitingGame" xml:space="preserve"><value>Tam ekran bir oyun bekleniyor.</value></data>
+  <data name="Tools.Fps.WaitingProgram" xml:space="preserve"><value>Kare çizen bir program bekleniyor.</value></data>
+  <data name="Tools.Fps.Retrying" xml:space="preserve"><value>Ölçüm durdu (hata {0}). Yeniden deneniyor.</value></data>
+  <data name="Tools.Fps.Failed" xml:space="preserve"><value>Ölçüm çalışmıyor (hata {0}). Yeniden denemek için sayacı kapatıp açın.</value></data>
+  <data name="Tools.Fps.OtherCopy" xml:space="preserve"><value>Bu bilgisayardaki başka bir Display Center kopyası zaten ölçüyor.</value></data>
+  <data name="Tools.Fps.ConfirmTitle" xml:space="preserve"><value>Kare olaylarını okumaya izin verilsin mi?</value></data>
+  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows kare olaylarını yalnızca yöneticilerin ve “Performance Log Users” grubu üyelerinin okumasına izin verir. Display Center hesabınızı bu gruba bir kez ekleyecek. Windows yönetici onayı isteyecek. Ardından oturumu kapatıp yeniden açmanız gerekir.
+
+Grup üyeleri tüm bilgisayarın performans verilerini ve olay izlerini okuyabilir.
+
+Geri almak için yönetici olarak açılmış PowerShell'de şunu çalıştırın:
+Remove-LocalGroupMember -SID S-1-5-32-559 -Member "{0}"</value></data>
+  <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Devam et</value></data>
 </root>

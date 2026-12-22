@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
@@ -10,6 +11,7 @@ using DisplayCenter.App.Localization;
 using DisplayCenter.App.Services;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Frames;
 using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Settings;
 
@@ -85,11 +87,26 @@ public sealed class ViewTests
         Settle();
 
         // The overlay pictures can be drawn, and showing the page changed no setting.
-        var drawn = TimerImage.Draw(new ViewModels.TimerLook("05:00", "#FFFFFF", 60, 32), 1.5);
+        var drawn = PanelImage.Draw(new ViewModels.PanelLook("05:00", "#FFFFFF", 60, 32), 1.5);
         Assert.True(drawn.Width > drawn.Height);
         Assert.Equal(153, drawn.Pixels[(drawn.Width * (drawn.Height / 2) * 4) + 7]);
         Assert.Equal(new CrosshairSettings(), h.Settings.Current.Crosshair);
         Assert.Equal(new TimerSettings(), h.Settings.Current.Timer);
+        Assert.Equal(new FpsCounterSettings(), h.Settings.Current.FpsCounter);
+
+        // The counter's panel is as wide for 99 as for 100 frames.
+        var counter = new FpsCounterSettings { ShowFrameTime = true, ShowLow = true };
+        int Width(double fps) => PanelImage.Draw(
+            new ViewModels.PanelLook(
+                CounterText.Format(
+                    new FrameSnapshot(fps, 1000 / fps, fps), counter, CultureInfo.InvariantCulture, "1% low {0}"),
+                counter.Color,
+                counter.BackgroundOpacity,
+                counter.TextSize,
+                CounterText.Widest(counter, CultureInfo.InvariantCulture, "1% low {0}")),
+            1.25).Width;
+        Assert.Equal(Width(99), Width(100));
+        Assert.Equal(Width(9), Width(100));
         var crosshair = Descendants<UserToggle>(view)
             .First(t => System.Windows.Automation.AutomationProperties.GetName(t) == "Crosshair");
         ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(crosshair).GetPattern(PatternInterface.Toggle)!)

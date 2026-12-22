@@ -152,6 +152,8 @@ internal sealed class ShortcutsViewModel : ObservableObject
                 return text["Shortcuts.ResetTimer"];
             case HotkeyActionKind.ToggleTimer:
                 return text["Shortcuts.ToggleTimer"];
+            case HotkeyActionKind.ToggleFpsCounter:
+                return text["Shortcuts.ToggleFpsCounter"];
             case HotkeyActionKind.ApplyProfile:
                 return text.Format("Shortcuts.Apply", _profiles.Find(action.ProfileId!)?.Name ?? "?");
             default:
@@ -179,6 +181,7 @@ internal sealed class ShortcutsViewModel : ObservableObject
             HotkeyAction.StartPauseTimer,
             HotkeyAction.ResetTimer,
             HotkeyAction.ToggleTimer,
+            HotkeyAction.ToggleFpsCounter,
             .. _profiles.Profiles.Select(p => HotkeyAction.ApplyProfile(p.Id)),
             .. _monitors.Items.Where(m => m.HasInput).SelectMany(m =>
                 m.Input!.Options.Select(o => HotkeyAction.SwitchInput(m.Managed.Id, o.Value))),

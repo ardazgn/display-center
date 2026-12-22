@@ -15,7 +15,7 @@ internal sealed class OverlayPreview : FrameworkElement
 {
     public static readonly DependencyProperty ImageProperty = Register<PixelImage>(nameof(Image));
 
-    public static readonly DependencyProperty TimerProperty = Register<TimerLook>(nameof(Timer));
+    public static readonly DependencyProperty PanelProperty = Register<PanelLook>(nameof(Panel));
 
     public PixelImage? Image
     {
@@ -23,11 +23,11 @@ internal sealed class OverlayPreview : FrameworkElement
         set => SetValue(ImageProperty, value);
     }
 
-    /// <summary>A timer to draw instead of a ready picture, at this window's scale.</summary>
-    public TimerLook? Timer
+    /// <summary>A panel to draw instead of a ready picture, at this window's scale.</summary>
+    public PanelLook? Panel
     {
-        get => (TimerLook?)GetValue(TimerProperty);
-        set => SetValue(TimerProperty, value);
+        get => (PanelLook?)GetValue(PanelProperty);
+        set => SetValue(PanelProperty, value);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
@@ -47,7 +47,7 @@ internal sealed class OverlayPreview : FrameworkElement
         drawingContext.DrawRectangle(Fill(0x1D, 0x24, 0x2B), null, new Rect(width / 2, 0, width / 2, height));
 
         double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        if ((Timer is { } look ? TimerImage.Draw(look, scale) : Image) is { } image)
+        if ((Panel is { } look ? PanelImage.Draw(look, scale) : Image) is { } image)
         {
             var bitmap = BitmapSource.Create(
                 image.Width, image.Height, 96, 96, PixelFormats.Pbgra32, null, image.Pixels, image.Stride);

@@ -161,12 +161,17 @@ internal sealed class ColorSettingViewModel : SettingRowViewModel
     private readonly Func<string> _get;
     private readonly Action<string> _set;
 
-    public ColorSettingViewModel(string cardKey, string labelKey, Func<string> get, Action<string> set)
+    public ColorSettingViewModel(
+        string cardKey,
+        string labelKey,
+        Func<string> get,
+        Action<string> set,
+        IReadOnlyList<(string Key, OverlayColor Color)>? presets = null)
         : base(cardKey, labelKey)
     {
         _get = get;
         _set = set;
-        Swatches = [.. OverlayColor.Presets.Select(p => new ColorSwatchViewModel(this, p.Key, p.Color))];
+        Swatches = [.. (presets ?? OverlayColor.Presets).Select(p => new ColorSwatchViewModel(this, p.Key, p.Color))];
     }
 
     public IReadOnlyList<ColorSwatchViewModel> Swatches { get; }
@@ -196,19 +201,34 @@ internal sealed class ColorSettingViewModel : SettingRowViewModel
     }
 }
 
+/// <summary>A choice ahead of the monitors that means none of them in particular.</summary>
+internal sealed record ExtraMonitorChoice(string LabelKey, Func<bool> IsChosen, Action<bool> Choose);
+
 /// <summary>Which monitor: the primary one, or a named one.</summary>
 internal static class MonitorChoice
 {
     public static ChoiceSettingViewModel Create(
-        string cardKey, Func<IReadOnlyList<OverlayScreen>> screens, Func<string?> get, Action<string?> set)
+        string cardKey,
+        Func<IReadOnlyList<OverlayScreen>> screens,
+        Func<string?> get,
+        Action<string?> set,
+        ExtraMonitorChoice? extra = null)
     {
+        int skip = extra is null ? 0 : 1;
+
         // The stored monitor gets an entry of its own while it is not connected.
         bool Absent() => get() is { } key && screens().All(s => s.Key != key);
 
         IReadOnlyList<string> Labels()
         {
             var text = ViewModelContext.Text;
-            var labels = new List<string> { text["Tools.PrimaryMonitor"] };
+            var labels = new List<string>();
+            if (extra is not null)
+            {
+                labels.Add(text[extra.LabelKey]);
+            }
+
+            labels.Add(text["Tools.PrimaryMonitor"]);
             var all = screens();
             for (int i = 0; i < all.Count; i++)
             {
@@ -226,9 +246,14 @@ internal static class MonitorChoice
 
         int Index()
         {
-            if (get() is not { } key)
+            if (extra?.IsChosen() == true)
             {
                 return 0;
+            }
+
+            if (get() is not { } key)
+            {
+                return skip;
             }
 
             var all = screens();
@@ -236,19 +261,29 @@ internal static class MonitorChoice
             {
                 if (all[i].Key == key)
                 {
-                    return i + 1;
+                    return skip + i + 1;
                 }
             }
 
-            return all.Count + 1;
+            return skip + all.Count + 1;
         }
 
         void Pick(int index)
         {
-            var all = screens();
-            if (index <= all.Count)
+            if (extra is not null)
             {
-                set(index == 0 ? null : all[index - 1].Key);
+                extra.Choose(index == 0);
+                if (index == 0)
+                {
+                    return;
+                }
+            }
+
+            var all = screens();
+            int chosen = index - skip;
+            if (chosen <= all.Count)
+            {
+                set(chosen == 0 ? null : all[chosen - 1].Key);
             }
         }
 
@@ -263,9 +298,11 @@ internal sealed class PlacementViewModel
         string cardKey,
         Func<IReadOnlyList<OverlayScreen>> screens,
         Func<OverlayPlacement> get,
-        Action<OverlayPlacement> set)
+        Action<OverlayPlacement> set,
+        ExtraMonitorChoice? extra = null)
     {
-        Monitor = MonitorChoice.Create(cardKey, screens, () => get().Monitor, m => set(get() with { Monitor = m }));
+        Monitor = MonitorChoice.Create(
+            cardKey, screens, () => get().Monitor, m => set(get() with { Monitor = m }), extra);
         Anchor = new ChoiceSettingViewModel(
             cardKey,
             "Tools.Position",
