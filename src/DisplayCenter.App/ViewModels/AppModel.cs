@@ -5,14 +5,20 @@ namespace DisplayCenter.App.ViewModels;
 /// <summary>All view models, wired to each other. The application, the snapshots and the tests use this.</summary>
 internal sealed class AppModel
 {
-    public AppModel(ViewModelContext context, ProfileService profiles, HotkeyService hotkeys, StartupService startup)
+    public AppModel(
+        ViewModelContext context,
+        ProfileService profiles,
+        HotkeyService hotkeys,
+        StartupService startup,
+        OverlayServices? overlay = null)
     {
         Monitors = new MonitorsViewModel(context);
         Shortcuts = new ShortcutsViewModel(hotkeys, profiles, Monitors);
         Profiles = new ProfilesViewModel(context, profiles, Monitors, hotkeys, Shortcuts);
         Settings = new SettingsViewModel(context, startup, Shortcuts);
+        Tools = new ScreenToolsViewModel(context, Shortcuts, overlay ?? OverlayServices.None);
         Flyout = new FlyoutViewModel(Monitors, Profiles);
-        Main = new MainViewModel(Monitors, Settings, Profiles);
+        Main = new MainViewModel(Monitors, Settings, Profiles, Tools);
         Prompt = new PromptViewModel(Monitors);
     }
 
@@ -23,6 +29,8 @@ internal sealed class AppModel
     public ProfilesViewModel Profiles { get; }
 
     public SettingsViewModel Settings { get; }
+
+    public ScreenToolsViewModel Tools { get; }
 
     public FlyoutViewModel Flyout { get; }
 

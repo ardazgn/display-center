@@ -10,6 +10,7 @@ using DisplayCenter.Core.Capabilities;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Settings;
+using Microsoft.Win32;
 
 namespace DisplayCenter.App;
 
@@ -18,6 +19,7 @@ internal sealed class AppHost : IDisposable
 {
     private static readonly TimeSpan RefreshThrottle = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LayoutCheck = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ScreenSettle = TimeSpan.FromSeconds(2);
 
     private readonly Application _application;
     private readonly Log _log;
@@ -38,6 +40,8 @@ internal sealed class AppHost : IDisposable
     private MainWindow? _main;
     private HudWindow? _hud;
     private PromptWindow? _prompt;
+    private OverlayPresenter? _overlays;
+    private readonly DispatcherTickScheduler _screenSettle = new();
     private long? _lastRefresh;
 
     public AppHost(Application application, AppPaths paths, IMonitorSource source, bool demo, Log log)
@@ -66,14 +70,17 @@ internal sealed class AppHost : IDisposable
         _startup = new StartupService(demo ? null : new WindowsRunRegistry(), Environment.ProcessPath, log);
         _messages = new SystemMessageWindow();
         _hotkeys = new HotkeyService(_messages, new WindowsKeyboardLayouts(), _settings, log);
-        _model = new AppModel(context, _profiles, _hotkeys, _startup);
+        _model = new AppModel(context, _profiles, _hotkeys, _startup, OverlayServices.Windows());
         _settings.Changed += OnSettingsChanged;
     }
 
     public void Start(bool showWindow)
     {
         _application.DispatcherUnhandledException += OnUnhandled;
-        _tray = new TrayIcon(_theme, TrayProfiles);
+        _tray = new TrayIcon(
+            _theme, TrayProfiles, () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible));
+        _tray.CrosshairRequested += (_, _) => _model.Tools.Crosshair.Toggle();
+        _tray.TimerRequested += (_, _) => _model.Tools.Timer.ToggleVisible();
         _tray.Pressed += (_, _) => _toggle.Pressed(_flyout?.IsVisible == true);
         _tray.Clicked += (_, _) => OnTrayClicked();
         _tray.OpenRequested += (_, _) => ShowMain();
@@ -82,6 +89,7 @@ internal sealed class AppHost : IDisposable
         _tray.ProfileRequested += (_, id) => _ = _model.Profiles.ApplyAsync(id);
 
         _startup.Repair();
+        StartOverlays();
         StartHotkeys();
         StartRescans();
         _profiles.Applied += OnProfileApplied;
@@ -98,6 +106,8 @@ internal sealed class AppHost : IDisposable
     public void Dispose()
     {
         _layoutTimer?.Stop();
+        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        _overlays?.Dispose();
         _rescans?.Dispose();
         _hotkeys?.Dispose();
         _messages?.Dispose();
@@ -124,11 +134,33 @@ internal sealed class AppHost : IDisposable
     /// <summary>Opens the panel without a tray click (demo mode aid).</summary>
     public void ShowFlyout() => _application.Dispatcher.BeginInvoke(ShowFlyoutPanel);
 
+    /// <summary>The crosshair and the timer. Their windows exist only while they are on.</summary>
+    private void StartOverlays()
+    {
+        _overlays = new OverlayPresenter(
+            _model.Tools,
+            () => new OverlayWindow(RefreshScreens),
+            TimerImage.Draw,
+            new DispatcherTickScheduler());
+        SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        _messages!.RescanNeeded += _ => RefreshScreens();
+    }
+
+    private void OnDisplaySettingsChanged(object? sender, EventArgs e) =>
+        _application.Dispatcher.BeginInvoke(RefreshScreens);
+
+    /// <summary>At once, and again when Windows has finished rearranging.</summary>
+    private void RefreshScreens()
+    {
+        _model.Tools.RefreshScreens();
+        _screenSettle.Schedule(ScreenSettle, _model.Tools.RefreshScreens);
+    }
+
     private void StartHotkeys()
     {
         var hud = new LazyHud(() => _hud ??= new HudWindow());
         var router = new HotkeyRouter(
-            _model.Monitors, _model.Profiles, _profiles, _settings, _model.Prompt, hud, ToggleFlyout);
+            _model.Monitors, _model.Profiles, _profiles, _settings, _model.Prompt, hud, ToggleFlyout, _model.Tools);
         _model.Prompt.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(ShellViewModel.IsConfirming) && _model.Prompt.IsConfirming)

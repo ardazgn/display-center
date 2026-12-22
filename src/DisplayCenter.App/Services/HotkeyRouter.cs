@@ -12,7 +12,8 @@ internal sealed class HotkeyRouter(
     SettingsService settings,
     PromptViewModel prompt,
     IHud hud,
-    Action togglePanel)
+    Action togglePanel,
+    ScreenToolsViewModel? tools = null)
 {
     private static Localizer Text => ViewModelContext.Text;
 
@@ -37,6 +38,22 @@ internal sealed class HotkeyRouter(
                 break;
             case HotkeyActionKind.SwitchInput:
                 SwitchInput(action);
+                break;
+            case HotkeyActionKind.ToggleCrosshair when tools is not null:
+                tools.Crosshair.Toggle();
+                Show(Text["Tools.Crosshair"], Text[tools.Crosshair.IsOn ? "Hud.On" : "Hud.Off"]);
+                break;
+            case HotkeyActionKind.StartPauseTimer when tools is not null:
+                tools.Timer.StartPause();
+                Show(Text["Tools.Timer"], tools.Timer.StateText);
+                break;
+            case HotkeyActionKind.ResetTimer when tools is not null:
+                tools.Timer.Reset();
+                Show(Text["Tools.Timer"], tools.Timer.StateText);
+                break;
+            case HotkeyActionKind.ToggleTimer when tools is not null:
+                tools.Timer.ToggleVisible();
+                Show(Text["Tools.Timer"], Text[tools.Timer.IsVisible ? "Hud.On" : "Hud.Off"]);
                 break;
         }
     }

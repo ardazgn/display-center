@@ -231,4 +231,75 @@
   <data name="Hud.NoProfile" xml:space="preserve"><value>There is no profile to apply.</value></data>
   <data name="Hud.ProfileIncomplete" xml:space="preserve"><value>Some settings could not be set.</value></data>
   <data name="Hud.InputUnavailable" xml:space="preserve"><value>That input can't be switched right now.</value></data>
+  <!-- Screen tools -->
+  <data name="Nav.Tools" xml:space="preserve"><value>Screen tools</value></data>
+  <data name="Tray.Crosshair" xml:space="preserve"><value>Crosshair</value></data>
+  <data name="Tray.Timer" xml:space="preserve"><value>Timer</value></data>
+  <data name="Shortcuts.ToggleCrosshair" xml:space="preserve"><value>Turn the crosshair on or off</value></data>
+  <data name="Shortcuts.StartPauseTimer" xml:space="preserve"><value>Start or pause the timer</value></data>
+  <data name="Shortcuts.ResetTimer" xml:space="preserve"><value>Reset the timer</value></data>
+  <data name="Shortcuts.ToggleTimer" xml:space="preserve"><value>Show or hide the timer</value></data>
+  <data name="Hud.On" xml:space="preserve"><value>On</value></data>
+  <data name="Hud.Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Tools.Intro" xml:space="preserve"><value>Display Center draws these on the screen itself. They work over windows and borderless games, not over exclusive full screen.</value></data>
+  <data name="Tools.Crosshair" xml:space="preserve"><value>Crosshair</value></data>
+  <data name="Tools.CrosshairNote" xml:space="preserve"><value>Some games do not allow an external crosshair, and their anti-cheat may flag it. Check the game's rules first. A monitor's built-in crosshair is drawn by the monitor.</value></data>
+  <data name="Tools.CenterNote" xml:space="preserve"><value>On a screen with an even number of pixels, an even thickness (for a dot or circle, an even size) sits exactly in the middle. An odd one is half a pixel off.</value></data>
+  <data name="Tools.Timer" xml:space="preserve"><value>Timer</value></data>
+  <data name="Tools.Show" xml:space="preserve"><value>Show on screen</value></data>
+  <data name="Tools.Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="Tools.Shape" xml:space="preserve"><value>Shape</value></data>
+  <data name="Tools.Shape.Cross" xml:space="preserve"><value>Cross</value></data>
+  <data name="Tools.Shape.Dot" xml:space="preserve"><value>Dot</value></data>
+  <data name="Tools.Shape.T" xml:space="preserve"><value>T (no upper arm)</value></data>
+  <data name="Tools.Shape.Circle" xml:space="preserve"><value>Circle</value></data>
+  <data name="Tools.Shape.CircleDot" xml:space="preserve"><value>Circle with dot</value></data>
+  <data name="Tools.Color" xml:space="preserve"><value>Color</value></data>
+  <data name="Tools.EndColor" xml:space="preserve"><value>Color at the end</value></data>
+  <data name="Tools.Hex" xml:space="preserve"><value>color code</value></data>
+  <data name="Tools.Color.green" xml:space="preserve"><value>Green</value></data>
+  <data name="Tools.Color.red" xml:space="preserve"><value>Red</value></data>
+  <data name="Tools.Color.cyan" xml:space="preserve"><value>Cyan</value></data>
+  <data name="Tools.Color.yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Tools.Color.white" xml:space="preserve"><value>White</value></data>
+  <data name="Tools.Color.magenta" xml:space="preserve"><value>Magenta</value></data>
+  <data name="Tools.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Tools.Thickness" xml:space="preserve"><value>Thickness</value></data>
+  <data name="Tools.Gap" xml:space="preserve"><value>Center gap</value></data>
+  <data name="Tools.Outline" xml:space="preserve"><value>Outline</value></data>
+  <data name="Tools.OutlineThickness" xml:space="preserve"><value>Outline width</value></data>
+  <data name="Tools.Opacity" xml:space="preserve"><value>Opacity (%)</value></data>
+  <data name="Tools.Monitor" xml:space="preserve"><value>Monitor</value></data>
+  <data name="Tools.PrimaryMonitor" xml:space="preserve"><value>Primary monitor</value></data>
+  <data name="Tools.MonitorAbsent" xml:space="preserve"><value>Not connected (primary for now)</value></data>
+  <data name="Tools.Position" xml:space="preserve"><value>Position</value></data>
+  <data name="Tools.Anchor.TopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="Tools.Anchor.Top" xml:space="preserve"><value>Top center</value></data>
+  <data name="Tools.Anchor.TopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="Tools.Anchor.Left" xml:space="preserve"><value>Middle left</value></data>
+  <data name="Tools.Anchor.Center" xml:space="preserve"><value>Center</value></data>
+  <data name="Tools.Anchor.Right" xml:space="preserve"><value>Middle right</value></data>
+  <data name="Tools.Anchor.BottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="Tools.Anchor.Bottom" xml:space="preserve"><value>Bottom center</value></data>
+  <data name="Tools.Anchor.BottomRight" xml:space="preserve"><value>Bottom right</value></data>
+  <data name="Tools.OffsetX" xml:space="preserve"><value>Move right (px)</value></data>
+  <data name="Tools.OffsetY" xml:space="preserve"><value>Move down (px)</value></data>
+  <data name="Tools.Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Tools.Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Tools.Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Tools.Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="Tools.Direction" xml:space="preserve"><value>Counting</value></data>
+  <data name="Tools.CountDown" xml:space="preserve"><value>Down to zero</value></data>
+  <data name="Tools.CountUp" xml:space="preserve"><value>Up to the duration</value></data>
+  <data name="Tools.Sound" xml:space="preserve"><value>Play a sound at the end</value></data>
+  <data name="Tools.TextSize" xml:space="preserve"><value>Text size</value></data>
+  <data name="Tools.Background" xml:space="preserve"><value>Background opacity (%)</value></data>
+  <data name="Tools.Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Tools.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Tools.Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="Tools.Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Tools.State.Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Tools.State.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Tools.State.Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Tools.State.Finished" xml:space="preserve"><value>Time is up</value></data>
 </root>

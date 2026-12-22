@@ -139,6 +139,10 @@
             <v:ProfilesView />
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:ScreenToolsViewModel}">
+            <v:ScreenToolsView />
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
             <StackPanel>
                 <TextBlock Style="{StaticResource HeadingText}" FontSize="18" Text="{l:Loc Nav.Settings}"
@@ -240,6 +244,13 @@
                                 <TextBlock Style="{StaticResource IconText}" Text="&#xE728;" FontSize="16" Margin="0,0,10,0"
                                            Foreground="{DynamicResource TextBrush}" />
                                 <TextBlock Text="{l:Loc Nav.Profiles}" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem x:Name="ToolsItem" AutomationProperties.Name="{l:Loc Nav.Tools}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource IconText}" Text="&#xE7F4;" FontSize="16" Margin="0,0,10,0"
+                                           Foreground="{DynamicResource TextBrush}" />
+                                <TextBlock Text="{l:Loc Nav.Tools}" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem x:Name="SettingsItem" AutomationProperties.Name="{l:Loc Nav.Settings}">
