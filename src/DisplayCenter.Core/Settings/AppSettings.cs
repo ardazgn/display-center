@@ -1,0 +1,48 @@
+namespace DisplayCenter.Core.Settings;
+
+public enum LanguageChoice
+{
+    Auto,
+    En,
+    Tr,
+}
+
+public enum ThemeChoice
+{
+    Auto,
+    Light,
+    Dark,
+}
+
+/// <summary>Everything the user can configure. Instances read from disk are always within range.</summary>
+public sealed record AppSettings
+{
+    public const int DefaultBrightnessStep = 10;
+    public const int MinimumBrightnessStep = 1;
+    public const int MaximumBrightnessStep = 25;
+
+    public LanguageChoice Language { get; init; } = LanguageChoice.Auto;
+
+    public ThemeChoice Theme { get; init; } = ThemeChoice.Auto;
+
+    /// <summary>One slider moves the brightness of all monitors.</summary>
+    public bool LinkedBrightness { get; init; }
+
+    /// <summary>Percentage points added to the linked brightness, per monitor key.</summary>
+    public IReadOnlyDictionary<string, int> BrightnessOffsets { get; init; } = new Dictionary<string, int>();
+
+    public int BrightnessStep { get; init; } = DefaultBrightnessStep;
+
+    /// <summary>Offer manufacturer features nobody has verified on the model.</summary>
+    public bool ShowExperimental { get; init; }
+
+    /// <summary>The same settings with every value forced into its valid range.</summary>
+    public AppSettings Normalized() => this with
+    {
+        Language = Enum.IsDefined(Language) ? Language : LanguageChoice.Auto,
+        Theme = Enum.IsDefined(Theme) ? Theme : ThemeChoice.Auto,
+        BrightnessStep = Math.Clamp(BrightnessStep, MinimumBrightnessStep, MaximumBrightnessStep),
+        BrightnessOffsets = (BrightnessOffsets ?? new Dictionary<string, int>())
+            .ToDictionary(p => p.Key, p => Math.Clamp(p.Value, -100, 100)),
+    };
+}
