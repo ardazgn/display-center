@@ -2,7 +2,6 @@ using System.Windows;
 using DisplayCenter.App.Interop;
 using DisplayCenter.App.Services;
 using DisplayCenter.App.Snapshot;
-using DisplayCenter.Core.Frames;
 
 namespace DisplayCenter.App;
 
@@ -14,12 +13,6 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        // The elevated run that grants a permission: nothing else of the program is touched.
-        if (FrameAccessGrant.IsRequest(args))
-        {
-            return FrameAccessGrant.Run(args);
-        }
-
         bool demo = Environment.GetEnvironmentVariable(DemoVariable) == "1";
         int snapshot = Array.IndexOf(args, "--snapshot");
         var paths = demo ? AppPaths.Demo() : AppPaths.Real();

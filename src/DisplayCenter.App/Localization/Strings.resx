@@ -327,11 +327,11 @@
   <data name="Tools.Fps.Failed" xml:space="preserve"><value>Measuring does not work (error {0}). Turn the counter off and on to try again.</value></data>
   <data name="Tools.Fps.OtherCopy" xml:space="preserve"><value>Another copy of Display Center on this PC is measuring already.</value></data>
   <data name="Tools.Fps.ConfirmTitle" xml:space="preserve"><value>Allow reading frame events?</value></data>
-  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows lets only administrators and members of the group “Performance Log Users” read frame events. Display Center will add your account to that group, once. Windows will ask for an administrator's approval. Sign out and in again afterwards.
+  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows lets only administrators and members of the group “Performance Log Users” read frame events. To add your account to that group, once, Display Center runs Windows' own “net” command as administrator. Windows will ask for approval, naming the Net command. Sign out and in again afterwards.
 
 Members of the group can read performance data and event traces of the whole PC.
 
-To undo it, run this in PowerShell as administrator:
-Remove-LocalGroupMember -SID S-1-5-32-559 -Member "{0}"</value></data>
+To undo it, run this in a terminal opened as administrator:
+{0}</value></data>
   <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Continue</value></data>
 </root>

@@ -327,11 +327,11 @@
   <data name="Tools.Fps.Failed" xml:space="preserve"><value>Ölçüm çalışmıyor (hata {0}). Yeniden denemek için sayacı kapatıp aç.</value></data>
   <data name="Tools.Fps.OtherCopy" xml:space="preserve"><value>Bu bilgisayardaki başka bir Display Center kopyası zaten ölçüyor.</value></data>
   <data name="Tools.Fps.ConfirmTitle" xml:space="preserve"><value>Kare olaylarını okumaya izin verilsin mi?</value></data>
-  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows kare olaylarını yalnızca yöneticilerin ve “Performance Log Users” grubu üyelerinin okumasına izin verir. Display Center hesabını bu gruba bir kez ekleyecek. Windows yönetici onayı isteyecek. Ardından oturumu kapatıp yeniden açman gerekir.
+  <data name="Tools.Fps.ConfirmBody" xml:space="preserve"><value>Windows kare olaylarını yalnızca yöneticilerin ve “Performance Log Users” grubu üyelerinin okumasına izin verir. Display Center, hesabını bu gruba bir kez eklemek için Windows'un kendi “net” komutunu yönetici olarak çalıştıracak. Windows onay isteyecek; soruda Net komutunun adı geçecek. Ardından oturumu kapatıp yeniden açman gerekir.
 
 Grup üyeleri tüm bilgisayarın performans verilerini ve olay izlerini okuyabilir.
 
-Geri almak için yönetici olarak açılmış PowerShell'de şunu çalıştır:
-Remove-LocalGroupMember -SID S-1-5-32-559 -Member "{0}"</value></data>
+Geri almak için yönetici olarak açılmış bir terminalde şunu çalıştır:
+{0}</value></data>
   <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Devam et</value></data>
 </root>

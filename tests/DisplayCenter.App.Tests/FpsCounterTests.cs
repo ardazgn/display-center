@@ -51,6 +51,8 @@ public sealed class FpsCounterTests
 
         public int Calls { get; private set; }
 
+        public string UndoCommand => @"net localgroup ""Performance Log Users"" ""PC\owner"" /delete";
+
         GrantOutcome IAccessGrant.Grant()
         {
             Calls++;
@@ -89,7 +91,7 @@ public sealed class FpsCounterTests
         public Setup(Func<AppSettings, AppSettings>? settings = null)
         {
             H = new Harness(settings);
-            var services = new FrameServices(Feed, () => Access, Grant, @"PC\owner");
+            var services = new FrameServices(Feed, () => Access, Grant);
             Tools = new ScreenToolsViewModel(
                 H.Context,
                 H.Model.Shortcuts,
@@ -319,7 +321,9 @@ public sealed class FpsCounterTests
 
         s.Fps.AllowCommand.Execute(null);
         Assert.Equal("Allow reading frame events?", main.Confirmation!.Title);
-        Assert.Contains(@"-Member ""PC\owner""", main.Confirmation.Body, StringComparison.Ordinal);
+        Assert.Contains(
+            s.Grant.UndoCommand, main.Confirmation.Body.Replace("\u2060", "", StringComparison.Ordinal),
+            StringComparison.Ordinal);
         main.CancelConfirmation();
         Assert.Equal(0, s.Grant.Calls);
 
@@ -384,10 +388,15 @@ public sealed class FpsCounterTests
     }
 }
 
-public sealed class ElevatedGrantTests
+public sealed class NetGroupGrantTests
 {
-    private const string Sid = "S-1-5-21-1-2-3-1001";
-    private const string Program = @"C:\Apps\DisplayCenter.exe";
+    private sealed class Names(string? group = "Performance Log Users", string? account = @"PC\Ada Lovelace")
+        : IAccountNames
+    {
+        public string? LocalGroup(string sid) => sid == "S-1-5-32-559" ? group : null;
+
+        public string? CurrentUser() => account;
+    }
 
     private sealed class Starter : IProcessStarter
     {
@@ -397,38 +406,90 @@ public sealed class ElevatedGrantTests
 
         public List<(string Path, string Arguments)> Started { get; } = [];
 
-        public int RunElevated(string path, IReadOnlyList<string> arguments)
+        public int RunElevated(string path, string arguments)
         {
-            Started.Add((path, string.Join(' ', arguments)));
+            Started.Add((path, arguments));
             return Error == 0 ? ExitCode : throw new Win32Exception(Error);
         }
     }
 
-    [Theory]
-    [InlineData(0, 0, 0, 0)]
-    [InlineData(5, 0, 2, 5)]
-    [InlineData(0, 1223, 1, 0)]
-    [InlineData(0, 740, 2, 740)]
-    public void The_program_is_started_again_with_the_argument_and_the_sid(int exit, int error, int result, int code)
+    private static FrameAccessStatus Membership(GroupMembership membership) => new(false, false, membership);
+
+    [Fact]
+    public void Windows_own_net_command_is_run_with_quoted_names_and_the_undo_matches()
     {
-        var starter = new Starter { ExitCode = exit, Error = error };
+        var starter = new Starter();
+        var grant = new NetGroupGrant(starter, new Names(), () => Membership(GroupMembership.Member));
 
-        var outcome = new ElevatedGrant(starter, Program, Sid).Grant();
+        Assert.Equal(GrantResult.Done, grant.Grant().Result);
 
-        Assert.Equal(((GrantResult)result, code), (outcome.Result, outcome.Error));
-        Assert.Equal((Program, "--grant-frame-access " + Sid), Assert.Single(starter.Started));
+        var (path, arguments) = Assert.Single(starter.Started);
+        Assert.Equal(Path.Combine(Environment.SystemDirectory, "net.exe"), path);
+        Assert.Equal(@"localgroup ""Performance Log Users"" ""PC\Ada Lovelace"" /add", arguments);
+        Assert.Equal(@"net localgroup ""Performance Log Users"" ""PC\Ada Lovelace"" /delete", grant.UndoCommand);
     }
 
     [Theory]
-    [InlineData(null, Sid)]
-    [InlineData(Program, null)]
-    [InlineData(@"C:\Program Files\dotnet\dotnet.exe", Sid)]
-    public void Nothing_is_started_without_our_own_program_and_a_sid(string? path, string? sid)
+    // "net" fails for someone who is already a member.
+    [InlineData(2, GroupMembership.Member, 0, 0)]
+    [InlineData(0, GroupMembership.Unknown, 0, 0)]
+    [InlineData(2, GroupMembership.Unknown, 2, 2)]
+    [InlineData(2, GroupMembership.NotMember, 2, 2)]
+    [InlineData(0, GroupMembership.NotMember, 2, 1377)]
+    public void The_membership_afterwards_decides(int exit, GroupMembership membership, int result, int code)
+    {
+        var grant = new NetGroupGrant(new Starter { ExitCode = exit }, new Names(), () => Membership(membership));
+
+        var outcome = grant.Grant();
+
+        Assert.Equal(((GrantResult)result, code), (outcome.Result, outcome.Error));
+    }
+
+    [Theory]
+    [InlineData(1223, 1, 0)]
+    [InlineData(740, 2, 740)]
+    public void A_declined_prompt_is_not_an_error(int error, int result, int code)
+    {
+        var grant = new NetGroupGrant(
+            new Starter { Error = error }, new Names(), () => throw new InvalidOperationException("Not asked."));
+
+        var outcome = grant.Grant();
+
+        Assert.Equal(((GrantResult)result, code), (outcome.Result, outcome.Error));
+    }
+
+    [Theory]
+    [InlineData(null, @"PC\a")]
+    [InlineData("", @"PC\a")]
+    [InlineData("Users\" /delete", @"PC\a")]
+    [InlineData("/add", @"PC\a")]
+    [InlineData(@"BUILTIN\Users", @"PC\a")]
+    [InlineData("Users", null)]
+    [InlineData("Users", "a")]
+    [InlineData("Users", @"PC\")]
+    [InlineData("Users", @"\a")]
+    [InlineData("Users", "PC\\a\"b")]
+    [InlineData("Users", "PC\\a\nb")]
+    public void Nothing_is_started_with_a_name_that_is_not_one(string? group, string? account)
     {
         var starter = new Starter();
 
-        Assert.Equal(GrantResult.Failed, new ElevatedGrant(starter, path, sid).Grant().Result);
+        var outcome = new NetGroupGrant(
+            starter, new Names(group, account), () => Membership(GroupMembership.Member)).Grant();
+
+        Assert.Equal(GrantResult.Failed, outcome.Result);
         Assert.Empty(starter.Started);
+    }
+
+    [Fact]
+    public void The_names_of_this_PC_resolve()
+    {
+        var names = new WindowsAccountNames();
+
+        // Translated by Windows, so only its form is certain.
+        Assert.False(string.IsNullOrWhiteSpace(names.LocalGroup("S-1-5-32-559")));
+        Assert.DoesNotContain('\\', names.LocalGroup("S-1-5-32-559")!);
+        Assert.NotNull(NetLocalGroup.Add(names));
     }
 }
 

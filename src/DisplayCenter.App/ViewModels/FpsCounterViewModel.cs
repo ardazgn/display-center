@@ -167,7 +167,12 @@ internal sealed class FpsCounterViewModel : ObservableObject, IDisposable
     public bool HasStatus => StatusText is not null;
 
     /// <summary>The body of the question asked before the account is added to the group.</summary>
-    public string ExplainGrant() => ViewModelContext.Text.Format("Tools.Fps.ConfirmBody", _frames.Account);
+    public string ExplainGrant() => ViewModelContext.Text.Format(
+        "Tools.Fps.ConfirmBody",
+        // Invisible joiners, so that a line is not broken inside the account or between the slash and "delete".
+        _frames.Grant.UndoCommand
+            .Replace("\\", "\u2060\\\u2060", StringComparison.Ordinal)
+            .Replace("/delete", "/\u2060delete", StringComparison.Ordinal));
 
     public IRelayCommand AllowCommand { get; }
 

@@ -71,15 +71,15 @@ The FPS counter in particular:
 
 #### Permission for the FPS counter
 
-Windows lets only administrators and members of the group **Performance Log Users** read the frame events the counter is made from. If your account is neither, the card says so and offers **Allow…**. After you confirm, the app starts itself once with administrator approval (Windows asks), adds your account to that group and exits that copy; it does nothing else with those rights. Then sign out of Windows and sign in again.
+Windows lets only administrators and members of the group **Performance Log Users** read the frame events the counter is made from. If your account is neither, the card says so and offers **Allow…**. After you confirm, the app runs Windows' own `net localgroup` command as administrator to add your account to that group; Windows asks for approval and names the Net command. Nothing of Display Center itself runs as administrator. Then sign out of Windows and sign in again.
 
-Members of the group can read performance data and event traces of the whole PC, not only frame events, so decide whether you want that. To undo it, run this in PowerShell as administrator, then sign out and in:
+Members of the group can read performance data and event traces of the whole PC, not only frame events, so decide whether you want that. To undo it, run this in a terminal opened as administrator, then sign out and in:
 
 ```powershell
-Remove-LocalGroupMember -SID S-1-5-32-559 -Member "$env:USERDOMAIN\$env:USERNAME"
+net localgroup "Performance Log Users" "COMPUTER\name" /delete
 ```
 
-If you approve with a different administrator account, run it with your own account name instead of the two variables. The programs are not code signed, so the Windows question names an unknown publisher.
+Windows translates the group's name, and the app's confirmation shows the command with the names of your PC.
 
 Measuring as a plain member of the group, without administrator rights, has not been tried yet.
 

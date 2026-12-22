@@ -103,7 +103,7 @@ internal static class Snapshotter
             OverlayServices.None with
             {
                 Screens = new FixedScreens(),
-                Frames = new FrameServices(frames, () => frames.Access, new NoGrant(), @"PC\Sample"),
+                Frames = new FrameServices(frames, () => frames.Access, new NoGrant(new SampleNames())),
             });
         var all = model.Monitors;
         var flyout = model.Flyout;
@@ -601,6 +601,13 @@ internal static class Snapshotter
                 Finished: false));
 
         public void Dispose() => Stop();
+    }
+
+    private sealed class SampleNames : IAccountNames
+    {
+        public string? LocalGroup(string sid) => "Performance Log Users";
+
+        public string? CurrentUser() => @"PC\Sample";
     }
 
     private sealed class NoClipboard : IClipboard

@@ -74,7 +74,7 @@ ETW session -> EtwFrameSource (IFrameSource) -> FrameRateMonitor -> ProcessFrame
 - `EtwFrameSource` runs a real-time session named `DisplayCenter-FrameRate` with the present events of DXGI and Direct3D 9 only. The trace calls are behind `IEtwApi`, so the session's life is tested without one. `PresentDecoder` records the event ids and payload layouts.
 - Presents arrive on the source's thread, up to about a quarter of a second late. `FrameRateMonitor.Poll` is called from one thread and returns the source's state, the target and its numbers.
 - Starting needs administrator rights or "Performance Log Users"; `FrameAccess.Check` says which applies.
-- The only thing that changes a permission is `FrameAccessGrant`, after the user confirms: the app starts itself elevated with `--grant-frame-access <SID>`. `Program.Main` handles that before anything else: the argument must have the form of a user SID, the account is added to the group with the well-known SID S-1-5-32-559, and the exit code is the result. The elevated start and the group call are behind `IProcessStarter` and `ILocalGroup`.
+- The only thing that changes a permission is `NetGroupGrant` in the app, after the user confirms: it runs `%SystemRoot%\System32\net.exe localgroup "<group>" "<DOMAIN\user>" /add` elevated, never our own unsigned program. Both names are resolved from SIDs before elevating and checked so that they cannot leave their quotes, and success is read from the membership afterwards, because `net` fails for an account that is already a member. The elevated start and the name lookup are behind `IProcessStarter` and `IAccountNames`.
 - A killed process leaves its session running until the next start stops it, or until Windows restarts.
 
 ## Verified features
