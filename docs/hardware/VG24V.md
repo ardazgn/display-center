@@ -3,7 +3,7 @@
 HDMI, 144 Hz. The capabilities string calls the model `VG24VQ`. Read on 2026-12-22 with `DisplayCenter.Probe`
 (two runs, identical results).
 
-**These are reads only. Nothing was written, and no meaning of a manufacturer code has been verified.**
+**The readings below are reads only. Writes were tested separately on the same day, see [Write tests](#write-tests-2026-12-22). No meaning of a manufacturer code has been verified.**
 
 ## Capabilities string (raw)
 
@@ -84,3 +84,20 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 - The capabilities model name is `VG24VQ` while the EDID name is `VG24V`.
 - No code read a maximum of 0 or the locked value `0xFE`.
 - `0x72` (gamma) is unsupported.
+
+## Write tests (2026-12-22)
+
+Only standard codes were written. **No ASUS-specific code and no input switch has been tested.**
+
+Direct writes to this monitor, each read back and then restored:
+
+| Setting | Code | Written and restored |
+|---|---|---|
+| brightness | `0x10` | 12 -> 25 -> 12 |
+| contrast | `0x12` | 80 -> 70 -> 80 |
+
+In the app:
+
+- The global hotkey Ctrl+Alt+PageUp moved both monitors by 10: this one 12 -> 22, the VG27VQM 8 -> 18.
+- A profile with brightness, contrast and color preset put both monitors back. Only brightness differed from the
+  profile, so only brightness was actually written; contrast and color preset writes were not exercised by it.
