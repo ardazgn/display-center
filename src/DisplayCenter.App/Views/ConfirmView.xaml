@@ -1,0 +1,25 @@
+<UserControl x:Class="DisplayCenter.App.Views.ConfirmView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:DisplayCenter.App.Localization"
+             Focusable="False">
+    <Grid Background="{DynamicResource ScrimBrush}">
+        <Border Style="{StaticResource Card}" MaxWidth="400" Margin="24" Padding="20" VerticalAlignment="Center"
+                KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle"
+                KeyboardNavigation.DirectionalNavigation="Cycle"
+                AutomationProperties.Name="{Binding Title}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource HeadingText}" FontSize="15" Text="{Binding Title}"
+                           AutomationProperties.LiveSetting="Assertive" />
+                <TextBlock Style="{StaticResource BaseText}" Margin="0,8,0,16" Text="{Binding Body}" />
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" MinWidth="88" Content="{l:Loc Common.Cancel}"
+                            Command="{Binding CancelCommand}" />
+                    <Button Style="{StaticResource AccentButton}" MinWidth="88" Margin="8,0,0,0"
+                            Content="{l:Loc Input.ConfirmAction}" Command="{Binding ConfirmCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

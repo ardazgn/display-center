@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>Display Center</value></data>
+  <data name="Tray.Open" xml:space="preserve"><value>Display Center'ı aç</value></data>
+  <data name="Tray.Rescan" xml:space="preserve"><value>Monitörleri yeniden tara</value></data>
+  <data name="Tray.Exit" xml:space="preserve"><value>Çıkış</value></data>
+  <data name="Tray.Tooltip" xml:space="preserve"><value>Display Center: monitör ayarları</value></data>
+  <data name="Nav.Monitors" xml:space="preserve"><value>Monitörler</value></data>
+  <data name="Nav.Settings" xml:space="preserve"><value>Ayarlar</value></data>
+  <data name="Flyout.Title" xml:space="preserve"><value>Monitörler</value></data>
+  <data name="Flyout.Linked" xml:space="preserve"><value>Parlaklığı birlikte ayarla</value></data>
+  <data name="Flyout.AllMonitors" xml:space="preserve"><value>Tüm monitörler</value></data>
+  <data name="Flyout.OpenWindow" xml:space="preserve"><value>Display Center'ı aç</value></data>
+  <data name="Flyout.Rescan" xml:space="preserve"><value>Monitörleri yeniden tara</value></data>
+  <data name="Common.Cancel" xml:space="preserve"><value>İptal</value></data>
+  <data name="Common.Copy" xml:space="preserve"><value>Kopyala</value></data>
+  <data name="Common.Copied" xml:space="preserve"><value>Kopyalandı</value></data>
+  <data name="Common.Unknown" xml:space="preserve"><value>Bilinmeyen ({0})</value></data>
+  <data name="Common.NotAvailable" xml:space="preserve"><value>Yok</value></data>
+  <data name="Section.Picture" xml:space="preserve"><value>Görüntü</value></data>
+  <data name="Section.Color" xml:space="preserve"><value>Renk</value></data>
+  <data name="Section.Input" xml:space="preserve"><value>Giriş</value></data>
+  <data name="Section.Sound" xml:space="preserve"><value>Ses</value></data>
+  <data name="Section.Asus" xml:space="preserve"><value>ASUS</value></data>
+  <data name="Section.About" xml:space="preserve"><value>Monitör bilgisi</value></data>
+  <data name="Color.Advanced" xml:space="preserve"><value>Gelişmiş: RGB kazançları</value></data>
+  <data name="Color.AdvancedHint" xml:space="preserve"><value>Monitör bunları yalnızca kullanıcı renk ayarında uygulayabilir.</value></data>
+  <data name="Feature.brightness" xml:space="preserve"><value>Parlaklık</value></data>
+  <data name="Feature.contrast" xml:space="preserve"><value>Kontrast</value></data>
+  <data name="Feature.sharpness" xml:space="preserve"><value>Keskinlik</value></data>
+  <data name="Feature.gamma" xml:space="preserve"><value>Gama</value></data>
+  <data name="Feature.input" xml:space="preserve"><value>Giriş kaynağı</value></data>
+  <data name="Feature.color-preset" xml:space="preserve"><value>Renk sıcaklığı</value></data>
+  <data name="Feature.red-gain" xml:space="preserve"><value>Kırmızı</value></data>
+  <data name="Feature.green-gain" xml:space="preserve"><value>Yeşil</value></data>
+  <data name="Feature.blue-gain" xml:space="preserve"><value>Mavi</value></data>
+  <data name="Feature.volume" xml:space="preserve"><value>Ses düzeyi</value></data>
+  <data name="Feature.mute" xml:space="preserve"><value>Sesi kapat</value></data>
+  <data name="Feature.asus.gamevisual" xml:space="preserve"><value>GameVisual modu</value></data>
+  <data name="Feature.asus.blue-light" xml:space="preserve"><value>Mavi ışık filtresi</value></data>
+  <data name="Feature.asus.shadow-boost" xml:space="preserve"><value>Shadow Boost</value></data>
+  <data name="Feature.asus.elmb" xml:space="preserve"><value>ELMB (hareket bulanıklığı azaltma)</value></data>
+  <data name="Feature.asus.overdrive" xml:space="preserve"><value>Overdrive</value></data>
+  <data name="Feature.asus.crosshair" xml:space="preserve"><value>Nişangâh</value></data>
+  <data name="Feature.asus.timer" xml:space="preserve"><value>Ekran zamanlayıcısı</value></data>
+  <data name="Feature.asus.fps-counter" xml:space="preserve"><value>FPS sayacı</value></data>
+  <data name="Option.input.vga1" xml:space="preserve"><value>VGA 1</value></data>
+  <data name="Option.input.vga2" xml:space="preserve"><value>VGA 2</value></data>
+  <data name="Option.input.dvi1" xml:space="preserve"><value>DVI 1</value></data>
+  <data name="Option.input.dvi2" xml:space="preserve"><value>DVI 2</value></data>
+  <data name="Option.input.displayport1" xml:space="preserve"><value>DisplayPort 1</value></data>
+  <data name="Option.input.displayport2" xml:space="preserve"><value>DisplayPort 2</value></data>
+  <data name="Option.input.hdmi1" xml:space="preserve"><value>HDMI 1</value></data>
+  <data name="Option.input.hdmi2" xml:space="preserve"><value>HDMI 2</value></data>
+  <data name="Option.input.usbc1" xml:space="preserve"><value>USB-C</value></data>
+  <data name="Option.color-preset.srgb" xml:space="preserve"><value>sRGB</value></data>
+  <data name="Option.color-preset.native" xml:space="preserve"><value>Doğal</value></data>
+  <data name="Option.color-preset.4000k" xml:space="preserve"><value>4000 K</value></data>
+  <data name="Option.color-preset.5000k" xml:space="preserve"><value>5000 K</value></data>
+  <data name="Option.color-preset.6500k" xml:space="preserve"><value>6500 K</value></data>
+  <data name="Option.color-preset.7500k" xml:space="preserve"><value>7500 K</value></data>
+  <data name="Option.color-preset.8200k" xml:space="preserve"><value>8200 K</value></data>
+  <data name="Option.color-preset.9300k" xml:space="preserve"><value>9300 K</value></data>
+  <data name="Option.color-preset.10000k" xml:space="preserve"><value>10000 K</value></data>
+  <data name="Option.color-preset.11500k" xml:space="preserve"><value>11500 K</value></data>
+  <data name="Option.color-preset.user1" xml:space="preserve"><value>Kullanıcı 1</value></data>
+  <data name="Option.color-preset.user2" xml:space="preserve"><value>Kullanıcı 2</value></data>
+  <data name="Option.color-preset.user3" xml:space="preserve"><value>Kullanıcı 3</value></data>
+  <data name="Option.mute.on" xml:space="preserve"><value>Açık</value></data>
+  <data name="Option.mute.off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Option.gamma.1_8" xml:space="preserve"><value>1,8</value></data>
+  <data name="Option.gamma.2_0" xml:space="preserve"><value>2,0</value></data>
+  <data name="Option.gamma.2_2" xml:space="preserve"><value>2,2</value></data>
+  <data name="Option.gamma.2_4" xml:space="preserve"><value>2,4</value></data>
+  <data name="Option.gamma.2_6" xml:space="preserve"><value>2,6</value></data>
+  <data name="Option.asus.gamevisual.cinema" xml:space="preserve"><value>Sinema</value></data>
+  <data name="Option.asus.gamevisual.scenery" xml:space="preserve"><value>Manzara</value></data>
+  <data name="Option.asus.gamevisual.srgb" xml:space="preserve"><value>sRGB</value></data>
+  <data name="Option.asus.gamevisual.user" xml:space="preserve"><value>Kullanıcı</value></data>
+  <data name="Option.asus.gamevisual.racing" xml:space="preserve"><value>Yarış</value></data>
+  <data name="Option.asus.gamevisual.rts-rpg" xml:space="preserve"><value>RTS / RPG</value></data>
+  <data name="Option.asus.gamevisual.fps" xml:space="preserve"><value>FPS</value></data>
+  <data name="Option.asus.gamevisual.moba" xml:space="preserve"><value>MOBA</value></data>
+  <data name="Option.asus.gamevisual.night-vision" xml:space="preserve"><value>Gece görüşü</value></data>
+  <data name="Option.asus.gamevisual.srgb-calibrated" xml:space="preserve"><value>sRGB (kalibre)</value></data>
+  <data name="Option.asus.elmb.off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Option.asus.elmb.on" xml:space="preserve"><value>Açık</value></data>
+  <data name="Option.asus.crosshair.off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Option.asus.crosshair.blue-dot" xml:space="preserve"><value>Mavi nokta</value></data>
+  <data name="Option.asus.crosshair.green-dot" xml:space="preserve"><value>Yeşil nokta</value></data>
+  <data name="Option.asus.crosshair.blue-mini-duplex" xml:space="preserve"><value>Mavi mini duplex</value></data>
+  <data name="Option.asus.crosshair.green-mini-duplex" xml:space="preserve"><value>Yeşil mini duplex</value></data>
+  <data name="Option.asus.crosshair.blue-heavy-duplex" xml:space="preserve"><value>Mavi kalın duplex</value></data>
+  <data name="Option.asus.crosshair.green-heavy-duplex" xml:space="preserve"><value>Yeşil kalın duplex</value></data>
+  <data name="Option.asus.crosshair.adaptive-dot" xml:space="preserve"><value>Uyarlanır nokta</value></data>
+  <data name="Option.asus.crosshair.adaptive-small" xml:space="preserve"><value>Uyarlanır küçük</value></data>
+  <data name="Option.asus.crosshair.adaptive-large" xml:space="preserve"><value>Uyarlanır büyük</value></data>
+  <data name="Option.asus.timer.off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Option.asus.timer.30s" xml:space="preserve"><value>30 sn</value></data>
+  <data name="Option.asus.timer.40s" xml:space="preserve"><value>40 sn</value></data>
+  <data name="Option.asus.timer.50s" xml:space="preserve"><value>50 sn</value></data>
+  <data name="Option.asus.timer.60s" xml:space="preserve"><value>60 sn</value></data>
+  <data name="Option.asus.timer.90s" xml:space="preserve"><value>90 sn</value></data>
+  <data name="Option.asus.fps-counter.off" xml:space="preserve"><value>Kapalı</value></data>
+  <data name="Option.asus.fps-counter.number" xml:space="preserve"><value>Sayı</value></data>
+  <data name="Option.asus.fps-counter.bar" xml:space="preserve"><value>Çubuk grafik</value></data>
+  <data name="Experimental.Label" xml:space="preserve"><value>Deneysel</value></data>
+  <data name="Experimental.Help" xml:space="preserve"><value>Bu modelde henüz doğrulanmadı; başka bir şey yapabilir veya hiçbir şey yapmayabilir.</value></data>
+  <data name="State.Locked" xml:space="preserve"><value>Monitörün şu anki görüntü modunda kilitli.</value></data>
+  <data name="State.WriteFailed" xml:space="preserve"><value>Monitör değişikliği kabul etmedi.</value></data>
+  <data name="State.ReadFailed" xml:space="preserve"><value>Güncel değer okunamadı.</value></data>
+  <data name="State.Refused" xml:space="preserve"><value>Bu değer yazılamaz.</value></data>
+  <data name="State.OverMaximum" xml:space="preserve"><value>Monitör {0} bildiriyor; kendi üst sınırı olan {1} değerinin üzerinde.</value></data>
+  <data name="State.DryRun" xml:space="preserve"><value>Deneme modu: monitöre hiçbir şey gönderilmedi.</value></data>
+  <data name="Linked.Offset" xml:space="preserve"><value>Ortak düzeye göre {0}</value></data>
+  <data name="Input.ThisPc" xml:space="preserve"><value>{0} (bu PC)</value></data>
+  <data name="Input.ConfirmTitle" xml:space="preserve"><value>{0} girişi {1} olarak değiştirilsin mi?</value></data>
+  <data name="Input.ConfirmBody" xml:space="preserve"><value>Monitör artık bu PC'nin görüntüsünü göstermeyecek. Geri dönmek için monitörün kendi düğmelerini kullanman gerekebilir.</value></data>
+  <data name="Input.ConfirmBodyOther" xml:space="preserve"><value>Monitör başka bir girişe geçecek. Geri dönmek için monitörün kendi düğmelerini kullanman gerekebilir.</value></data>
+  <data name="Input.ConfirmAction" xml:space="preserve"><value>Girişi değiştir</value></data>
+  <data name="Monitor.Loading" xml:space="preserve"><value>Ayarlar okunuyor…</value></data>
+  <data name="Monitor.NotRespondingShort" xml:space="preserve"><value>DDC/CI yanıtı yok</value></data>
+  <data name="Monitor.NotRespondingTitle" xml:space="preserve"><value>Bu monitör yanıt vermiyor</value></data>
+  <data name="Monitor.NotRespondingBody" xml:space="preserve"><value>Monitörün kendi menüsünden DDC/CI'yi aç, sonra yeniden tara. Bazı dock, dönüştürücü ve KVM anahtarları DDC/CI'yi engeller.</value></data>
+  <data name="Monitors.Scanning" xml:space="preserve"><value>Monitörler aranıyor…</value></data>
+  <data name="Monitors.NoneTitle" xml:space="preserve"><value>Monitör bulunamadı</value></data>
+  <data name="Monitors.NoneBody" xml:space="preserve"><value>Monitörün bağlı ve açık olduğunu kontrol edip yeniden tara.</value></data>
+  <data name="Banner.Conflict" xml:space="preserve"><value>ASUS DisplayWidget çalışıyor. İki programın aynı anda monitörle konuşması hataya yol açabilir; ayarlar tuhaf davranırsa onu kapat.</value></data>
+  <data name="About.Model" xml:space="preserve"><value>Model</value></data>
+  <data name="About.Connection" xml:space="preserve"><value>Bağlantı</value></data>
+  <data name="About.RefreshRate" xml:space="preserve"><value>Yenileme hızı</value></data>
+  <data name="About.Resolution" xml:space="preserve"><value>Çözünürlük</value></data>
+  <data name="About.Mccs" xml:space="preserve"><value>MCCS sürümü</value></data>
+  <data name="About.Capabilities" xml:space="preserve"><value>Yetenek dizesi</value></data>
+  <data name="About.CopyCapabilities" xml:space="preserve"><value>Yetenek dizesini kopyala</value></data>
+  <data name="About.RefreshValue" xml:space="preserve"><value>{0} Hz</value></data>
+  <data name="Connection.DisplayPort" xml:space="preserve"><value>DisplayPort</value></data>
+  <data name="Connection.Hdmi" xml:space="preserve"><value>HDMI</value></data>
+  <data name="Connection.Dvi" xml:space="preserve"><value>DVI</value></data>
+  <data name="Connection.Vga" xml:space="preserve"><value>VGA</value></data>
+  <data name="Connection.Internal" xml:space="preserve"><value>Dahili ekran</value></data>
+  <data name="Connection.Other" xml:space="preserve"><value>Diğer</value></data>
+  <data name="Settings.Language" xml:space="preserve"><value>Dil</value></data>
+  <data name="Settings.LanguageAuto" xml:space="preserve"><value>Windows'u izle</value></data>
+  <data name="Settings.Theme" xml:space="preserve"><value>Tema</value></data>
+  <data name="Settings.ThemeAuto" xml:space="preserve"><value>Windows'u izle</value></data>
+  <data name="Settings.ThemeLight" xml:space="preserve"><value>Açık</value></data>
+  <data name="Settings.ThemeDark" xml:space="preserve"><value>Koyu</value></data>
+  <data name="Settings.Step" xml:space="preserve"><value>Parlaklık adımı</value></data>
+  <data name="Settings.StepHelp" xml:space="preserve"><value>Fare tekerleğinin bir tıkı veya Page Up / Page Down parlaklığı bu kadar değiştirir.</value></data>
+  <data name="Settings.Experimental" xml:space="preserve"><value>Deneysel özellikleri göster</value></data>
+  <data name="Settings.ExperimentalHelp" xml:space="preserve"><value>Modelinde henüz kimsenin doğrulamadığı ASUS ayarlarını gösterir ve değiştirmene izin verir.</value></data>
+  <data name="Settings.Version" xml:space="preserve"><value>Sürüm {0}</value></data>
+  <data name="Error.Unexpected" xml:space="preserve"><value>Bir şeyler ters gitti. Ayrıntılar günlük dosyasında.</value></data>
+  <data name="A11y.Percent" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="Settings.LanguageEn" xml:space="preserve"><value>English</value></data>
+  <data name="Settings.LanguageTr" xml:space="preserve"><value>Türkçe</value></data>
+</root>

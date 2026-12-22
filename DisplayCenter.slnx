@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/DisplayCenter.App/DisplayCenter.App.csproj" />
     <Project Path="src/DisplayCenter.Core/DisplayCenter.Core.csproj" />
   </Folder>
   <Folder Name="/tools/">
