@@ -1,0 +1,6 @@
+  - PresentationNative_cor3.dll
+  - vcruntime140_cor3.dll
+  - wpfgfx_cor3.dll
+
+Windows SDK License, https://learn.microsoft.com/legal/windows-sdk/license
+  - D3DCompiler_47_cor3.dll

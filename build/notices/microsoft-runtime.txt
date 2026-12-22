@@ -1,0 +1,12 @@
+Microsoft files under their own terms
+-------------------------------------
+
+Some Microsoft files inside this program are not under the MIT licence. The MIT text that comes with the
+runtime packs further down does not cover them. Their terms apply to those parts, and by using this packaged
+program you accept those terms for them. They are distributed only as part of this program, not on their own.
+
+Which files are which is stated by Microsoft at
+https://github.com/dotnet/core/blob/main/license-information-windows.md
+
+.NET Library License, https://dotnet.microsoft.com/dotnet_library_license.htm
+  - the .NET runtime included in this single-file program (coreclr.dll)

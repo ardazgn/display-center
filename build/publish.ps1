@@ -6,7 +6,8 @@
     Publishes DisplayCenter.exe and DisplayCenter.Probe.exe as self-contained, single-file win-x64
     programs, checks that both start with simulated monitors, and packs each into its own zip with a
     SHA-256 file. Each zip holds the program, the licence and THIRD-PARTY-NOTICES.txt, which is written
-    from the licence files of the packages and runtime packs that went into that program.
+    from the licence files of the packages and runtime packs that went into that program, and from the
+    fixed texts in build\notices for what those do not say.
     Runs in Windows PowerShell 5.1 and later. Needs the .NET SDK named in global.json.
 
 .PARAMETER Output
@@ -87,6 +88,55 @@ function Start-AndWait {
     return $process.ExitCode
 }
 
+# A fixed text from build\notices.
+function Read-Notice {
+    param([string]$Name)
+    return (Get-Content (Join-Path $PSScriptRoot "notices\$Name") -Raw -Encoding UTF8).TrimEnd()
+}
+
+# Which runtime packs the program contains, which decides what has to be said about Microsoft's own files.
+# build\notices\microsoft-*.txt name those files. This stops the build when that may no longer be true.
+function Get-RuntimePacks {
+    param($Deps)
+
+    $core = 'Microsoft.NETCore.App.Runtime.win-x64'
+    $desktop = 'Microsoft.WindowsDesktop.App.Runtime.win-x64'
+    $expected = @{
+        'coreclr.dll'                 = $core
+        'PresentationNative_cor3.dll' = $desktop
+        'vcruntime140_cor3.dll'       = $desktop
+        'wpfgfx_cor3.dll'             = $desktop
+        'D3DCompiler_47_cor3.dll'     = $desktop
+    }
+
+    $packs = @()
+    foreach ($target in $Deps.targets.PSObject.Properties) {
+        foreach ($library in $target.Value.PSObject.Properties) {
+            $name = ($library.Name -split '/')[0]
+            $isPack = $name -like 'runtimepack.*'
+            $name = $name -replace '^runtimepack\.', ''
+            if ($isPack) {
+                if ($name -ne $core -and $name -ne $desktop) {
+                    throw "New runtime pack $name. Check its licence and update build\notices and this script."
+                }
+
+                $packs += $name
+            }
+
+            $native = $library.Value.PSObject.Properties['native']
+            if (-not $native) { continue }
+            foreach ($file in $native.Value.PSObject.Properties) {
+                $leaf = ($file.Name -split '/')[-1]
+                if ($expected.ContainsKey($leaf) -and $expected[$leaf] -ne $name) {
+                    throw "$leaf came from $name, not from $($expected[$leaf]). Update build\notices and this script."
+                }
+            }
+        }
+    }
+
+    return @($packs | Sort-Object -Unique)
+}
+
 # The licence files of everything that was bundled into a program, taken from the restored packages.
 # The list of what was bundled is the .deps.json that goes into the single file.
 function Write-Notices {
@@ -108,7 +158,11 @@ function Write-Notices {
     $null = $text.AppendLine("Third-party notices for $($properties.AssemblyName).exe")
     $null = $text.AppendLine()
     $null = $text.AppendLine('The program is a single file that also contains the components below. The texts are copied from the')
-    $null = $text.AppendLine('files in the NuGet packages and runtime packs it was built from.')
+    $null = $text.AppendLine('files in the NuGet packages and runtime packs it was built from, unless another source is named.')
+    $packs = Get-RuntimePacks $deps
+    $hasDesktop = $packs -contains 'Microsoft.WindowsDesktop.App.Runtime.win-x64'
+    $null = $text.AppendLine().AppendLine((Read-Notice 'microsoft-runtime.txt'))
+    if ($hasDesktop) { $null = $text.AppendLine((Read-Notice 'microsoft-desktop.txt')) }
     $seen = @{}
     foreach ($library in $deps.libraries.PSObject.Properties) {
         if ($library.Value.type -eq 'project') { continue }
@@ -149,6 +203,16 @@ function Write-Notices {
                 $seen[$hash] = "$($file.Name) of $name $packageVersion"
                 $null = $text.AppendLine((Get-Content $file.FullName -Raw -Encoding UTF8).TrimEnd())
             }
+        }
+    }
+
+    # WPF and Windows Forms have notices that their runtime pack does not carry.
+    if ($hasDesktop) {
+        foreach ($part in @(@('wpf', 'wpf.txt'), @('winforms', 'winforms.txt'))) {
+            $null = $text.AppendLine().AppendLine($rule)
+            $null = $text.AppendLine("https://github.com/dotnet/$($part[0]), THIRD-PARTY-NOTICES.TXT at tag v10.0.0")
+            $null = $text.AppendLine($rule).AppendLine()
+            $null = $text.AppendLine((Read-Notice $part[1]))
         }
     }
 

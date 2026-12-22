@@ -299,4 +299,6 @@ The protocol notes of [feffelicious/display-toolkit](https://github.com/feffelic
 
 ## License
 
-[MIT](LICENSE). ASUS, TUF, ROG and the names of ASUS features are trademarks of their owner and are used here only to say what the app works with.
+[MIT](LICENSE) covers the source of this project. The released programs also contain Microsoft files under their own terms; see `THIRD-PARTY-NOTICES.txt` in each zip.
+
+ASUS, TUF, ROG and the names of ASUS features are trademarks of their owner and are used here only to say what the app works with.
