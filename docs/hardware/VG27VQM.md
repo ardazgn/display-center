@@ -1,0 +1,127 @@
+# ASUS VG27VQM (EDID AUS27EA)
+
+DisplayPort, 240 Hz. Read on 2026-12-22 with `DisplayCenter.Probe` (two runs, identical results).
+
+**These are reads only. Nothing was written, and no meaning of a manufacturer code has been verified.**
+
+## Capabilities string (raw)
+
+```
+(prot(monitor) type(LCD)model(VG27VQM) cmds(01 02 03 07 0C F3) vcp(02 04 05 08 10 12 14(05 06 08 0B) 16 18 1A 52 60(03 0F 11) 62 86(02 0B) 87(00 0A 14 1E 28 32 3C 46 50 5A 64) 8A 8D(01 02) 90AC AE B5(00 01) B6 C6 C8 CC(01 02 03 04 05 06 07 08 09 0A 0C 0D 11 12 14 1A 1E 1F 23 26 27) D6(01 05) DC(01 02 03 04 05 06 07 08) DF E0(00 01 02 03 04 05) E1(00 01) E2(00 01) E3(00 01 02 03 04 05 06) E4(00 01 02 03 04 05) E5(00 01 02 03) E6(00 01 02 03 04) E7(00 01) E8(01 02 03 04) E9(FE) EA(00 01 02) EB(00 01 02 03 04 05 06 07) EC(01) EFF0(00 01) F1(00 01) F2(FE) F3(FE) F4(FE) F5(FE) F6(FE) F8(01 02))mccs_ver(2.2)asset_eep(32)mpu(01)mswhql(1))
+```
+
+## Codes
+
+Every advertised code plus every code in the feature catalog. "unsupported" means Windows reported
+`ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED`. Names marked "(unverified)" are what the catalog calls the code; nobody
+has checked that the code does that on this monitor.
+
+| Code | Advertised | Listed values | Current | Maximum | Name in the catalog / MCCS |
+|---|---|---|---|---|---|
+| `0x02` | yes |  | 1 (0x0001) | 2 (0x0002) | new control value |
+| `0x04` | yes |  | 0 (0x0000) | 1 (0x0001) | factory reset |
+| `0x05` | yes |  | 0 (0x0000) | 1 (0x0001) | luminance/contrast reset |
+| `0x08` | yes |  | 0 (0x0000) | 1 (0x0001) | color reset |
+| `0x10` | yes |  | 8 (0x0008) | 100 (0x0064) | brightness |
+| `0x12` | yes |  | 80 (0x0050) | 100 (0x0064) | contrast |
+| `0x14` | yes | 05 06 08 0B | 5 (0x0005) | 11 (0x000B) | color-preset |
+| `0x16` | yes |  | 98 (0x0062) | 100 (0x0064) | red-gain |
+| `0x18` | yes |  | 92 (0x005C) | 100 (0x0064) | green-gain |
+| `0x1A` | yes |  | 93 (0x005D) | 100 (0x0064) | blue-gain |
+| `0x52` | yes |  | 0 (0x0000) | 255 (0x00FF) | active control |
+| `0x60` | yes | 03 0F 11 | 15 (0x000F) | 20 (0x0014) | input |
+| `0x62` | yes |  | 50 (0x0032) | 100 (0x0064) | volume |
+| `0x72` | **no** |  | unsupported |  | gamma |
+| `0x86` | yes | 02 0B | 2 (0x0002) | 12 (0x000C) |  |
+| `0x87` | yes | 00 0A 14 1E 28 32 3C 46 50 5A 64 | 0 (0x0000) | 100 (0x0064) | sharpness |
+| `0x8A` | yes |  | 100 (0x0064) | 100 (0x0064) | saturation |
+| `0x8D` | yes | 01 02 | 2 (0x0002) | 2 (0x0002) | mute |
+| `0x90` | yes |  | unsupported |  |  |
+| `0xAC` | yes |  | 30556 (0x775C) | 2 (0x0002) | horizontal frequency |
+| `0xAE` | yes |  | 24090 (0x5E1A) | 65535 (0xFFFF) | vertical frequency |
+| `0xB5` | yes | 00 01 | 0 (0x0000) | 1 (0x0001) |  |
+| `0xB6` | yes |  | 3 (0x0003) | 5 (0x0005) | technology type |
+| `0xC6` | yes |  | 131 (0x0083) | 255 (0x00FF) | application key |
+| `0xC8` | yes |  | 5 (0x0005) | 65302 (0xFF16) | controller id |
+| `0xCC` | yes | 01 02 03 04 05 06 07 08 09 0A 0C 0D 11 12 14 1A 1E 1F 23 26 27 | 12 (0x000C) | 39 (0x0027) | osd language |
+| `0xD6` | yes | 01 05 | 1 (0x0001) | 4 (0x0004) | power mode |
+| `0xDC` | yes | 01 02 03 04 05 06 07 08 | 5 (0x0005) | 8 (0x0008) | asus.gamevisual (unverified) |
+| `0xDF` | yes |  | 514 (0x0202) | 65535 (0xFFFF) | mccs version |
+| `0xE0` | yes | 00 01 02 03 04 05 | 3 (0x0003) | 5 (0x0005) | asus.overdrive (unverified) |
+| `0xE1` | yes | 00 01 | 0 (0x0000) | 1 (0x0001) |  |
+| `0xE2` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
+| `0xE3` | yes | 00 01 02 03 04 05 06 | 0 (0x0000) | 5 (0x0005) | asus.crosshair (unverified) |
+| `0xE4` | yes | 00 01 02 03 04 05 | 0 (0x0000) | 5 (0x0005) | asus.timer (unverified) |
+| `0xE5` | yes | 00 01 02 03 | 0 (0x0000) | 3 (0x0003) | asus.shadow-boost (unverified) |
+| `0xE6` | yes | 00 01 02 03 04 | 0 (0x0000) | 5 (0x0005) | asus.blue-light (unverified) |
+| `0xE7` | yes | 00 01 | 0 (0x0000) | 1 (0x0001) |  |
+| `0xE8` | yes | 01 02 03 04 | unsupported |  |  |
+| `0xE9` | yes | FE | 0 (0x0000) | 1 (0x0001) |  |
+| `0xEA` | yes | 00 01 02 | 0 (0x0000) | 2 (0x0002) | asus.fps-counter (unverified) |
+| `0xEB` | yes | 00 01 02 03 04 05 06 07 | unsupported |  |  |
+| `0xEC` | yes | 01 | unsupported |  |  |
+| `0xEE` | **no** |  | 0 (0x0000) | 1 (0x0001) | asus.elmb (unverified) |
+| `0xEF` | yes |  | 194 (0x00C2) | 194 (0x00C2) |  |
+| `0xF0` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
+| `0xF1` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
+| `0xF2` | yes | FE | unsupported |  |  |
+| `0xF3` | yes | FE | unsupported |  |  |
+| `0xF4` | yes | FE | unsupported |  |  |
+| `0xF5` | yes | FE | unsupported |  |  |
+| `0xF6` | yes | FE | unsupported |  |  |
+| `0xF8` | yes | 01 02 | 2 (0x0002) | 1 (0x0001) |  |
+
+## Manufacturer codes compared with the PG32UCWM notes
+
+The right column is what the code was observed to do on a ROG Swift PG32UCWM. It is **not** evidence of what it does here.
+
+| Code | Here (read) | PG32UCWM notes |
+|---|---|---|
+| `0xDC` | 5 of 8, lists 01 02 03 04 05 06 07 08 | GameVisual in low byte, colour gamut in high byte; presets 1-10 |
+| `0xE0` | 3 of 5, lists 00 01 02 03 04 05 | Overdrive |
+| `0xE1` | 0 of 1, lists 00 01 | Power saving (0/1) |
+| `0xE2` | 1 of 1, lists 00 01 | HDR mode, high byte = group, low byte = preset |
+| `0xE3` | 0 of 5, lists 00 01 02 03 04 05 06 | Crosshair, 0 off, 7-15 styles (1-6 legacy set) |
+| `0xE4` | 0 of 5, lists 00 01 02 03 04 05 | GamePlus timer 0-5 |
+| `0xE5` | 0 of 3, lists 00 01 02 03 | Shadow Boost 0-4 |
+| `0xE6` | 0 of 5, lists 00 01 02 03 04 | Blue light filter 0-4 |
+| `0xE7` | 0 of 1, lists 00 01 | Display alignment 0/1 |
+| `0xE8` | unsupported, lists 01 02 03 04 | Overlay position (move command, never answers reads) |
+| `0xE9` | 0 of 1, lists FE | not described |
+| `0xEA` | 0 of 2, lists 00 01 02 | FPS counter 0-2 |
+| `0xEB` | unsupported, lists 00 01 02 03 04 05 06 07 | EZ-OSD key presses |
+| `0xEC` | unsupported, lists 01 | Reset current mode (write 1) |
+| `0xEE` | 0 of 1 (not advertised) | ELMB 0/1 |
+| `0xEF` | 194 of 194 | ASUS VCP version, max = (version << 8) | revision; 0x0217 |
+| `0xF0` | 1 of 1, lists 00 01 | not described |
+| `0xF1` | 1 of 1, lists 00 01 | not described |
+| `0xF2` | unsupported, lists FE | Aura |
+| `0xF3` | unsupported, lists FE | KVM |
+| `0xF4` | unsupported, lists FE | PiP/PbP mode |
+| `0xF5` | unsupported, lists FE | PiP/PbP source |
+| `0xF6` | unsupported, lists FE | PiP/PbP colour |
+| `0xF8` | 2 of 1, lists 01 02 | OLED pixel-cleaning reminder, hours 0/2/4/8 |
+
+## Things that do not fit the assumptions
+
+- `0xEE` is **not advertised** but answers 0 of 1. The catalog only offers advertised codes, so ELMB does not appear
+  for this monitor. Whether `0xEE` is ELMB here is unknown.
+- `0xE2` lists `00 01` and reads 1 of 1: a two-state setting. It cannot be the PG32UCWM's HDR preset register.
+- `0xE3` lists `00`-`06`, the older crosshair style set. The catalog only names styles 7-15, so styles 1-6 show up as
+  unknown options.
+- `0xE5` lists 0-3 (PG32UCWM: 0-4).
+- `0xE6` lists 0-4 but reports a **maximum of 5**. The catalog treats blue light as a range up to the reported
+  maximum, so it would allow writing 5, which the monitor does not list. This needs settling before the feature is
+  verified.
+- `0xEF` reads 194 (`0x00C2`), maximum the same. On the PG32UCWM the maximum is the ASUS VCP version (`0x0217`).
+  Here the version byte would be 0, so the PG32UCWM's "version 2" meanings should not be assumed.
+- `0xDC` lists 1-8 with no high-byte values and reads 5 (Racing in the PG32UCWM table).
+- `0xF2`-`0xF6` list the single value `FE` and answer "unsupported". `0xE8`, `0xEB`, `0xEC` are advertised and cannot
+  be read (presumably write-only commands).
+- `0xF8` reads 2 with a maximum of 1. It lists `01 02`; it is not the OLED reminder's 0/2/4/8 hours.
+- `0x90` is advertised but unsupported. The string writes `90AC` and `EFF0` without a space; the parser reads them as
+  `90 AC` and `EF F0`.
+- `0x87` (sharpness) reads 0 and lists 0, 10, ... 100 as values.
+- `0x60` lists `03 0F 11` (DVI, DisplayPort, HDMI) and reads `0x0F`, matching the connection.
+- No code read a maximum of 0 and none read the locked value `0xFE`, so neither lock rule has been observed here.
+- `0x72` (gamma) is unsupported.
