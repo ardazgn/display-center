@@ -29,6 +29,7 @@
   <data name="Feature.brightness" xml:space="preserve"><value>Brightness</value></data>
   <data name="Feature.contrast" xml:space="preserve"><value>Contrast</value></data>
   <data name="Feature.sharpness" xml:space="preserve"><value>Sharpness</value></data>
+  <data name="Feature.saturation" xml:space="preserve"><value>Saturation</value></data>
   <data name="Feature.gamma" xml:space="preserve"><value>Gamma</value></data>
   <data name="Feature.input" xml:space="preserve"><value>Input source</value></data>
   <data name="Feature.color-preset" xml:space="preserve"><value>Color temperature</value></data>

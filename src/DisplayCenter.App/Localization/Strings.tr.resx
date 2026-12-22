@@ -29,6 +29,7 @@
   <data name="Feature.brightness" xml:space="preserve"><value>Parlaklık</value></data>
   <data name="Feature.contrast" xml:space="preserve"><value>Kontrast</value></data>
   <data name="Feature.sharpness" xml:space="preserve"><value>Keskinlik</value></data>
+  <data name="Feature.saturation" xml:space="preserve"><value>Renk doygunluğu</value></data>
   <data name="Feature.gamma" xml:space="preserve"><value>Gama</value></data>
   <data name="Feature.input" xml:space="preserve"><value>Giriş kaynağı</value></data>
   <data name="Feature.color-preset" xml:space="preserve"><value>Renk sıcaklığı</value></data>

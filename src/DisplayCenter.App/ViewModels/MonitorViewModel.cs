@@ -209,7 +209,7 @@ internal sealed class MonitorViewModel : ObservableObject
     {
         _ when definition.IsAsus => SectionKind.Asus,
         FeatureCatalog.Ids.ColorPreset or FeatureCatalog.Ids.RedGain or FeatureCatalog.Ids.GreenGain
-            or FeatureCatalog.Ids.BlueGain => SectionKind.Color,
+            or FeatureCatalog.Ids.BlueGain or FeatureCatalog.Ids.Saturation => SectionKind.Color,
         FeatureCatalog.Ids.Input => SectionKind.Input,
         FeatureCatalog.Ids.Volume or FeatureCatalog.Ids.Mute => SectionKind.Sound,
         _ => SectionKind.Picture,

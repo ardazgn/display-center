@@ -11,7 +11,7 @@ public class FeatureCatalogTests
     {
         var ids = FeatureCatalog.All.Select(f => f.Id).ToList();
 
-        Assert.Equal(19, ids.Count);
+        Assert.Equal(20, ids.Count);
         Assert.Equal(ids.Count, ids.Distinct().Count());
     }
 

@@ -35,6 +35,7 @@ internal sealed class DemoMonitors : IMonitorSource
             [Vcp.RedGain] = new(98, 100),
             [Vcp.GreenGain] = new(92, 100),
             [Vcp.BlueGain] = new(93, 100),
+            [Vcp.Saturation] = new(100, 100),
             [Vcp.InputSource] = new(0x0F, 0x14),
             [Vcp.AudioVolume] = new(50, 100),
             [Vcp.Sharpness] = new(0, 100),

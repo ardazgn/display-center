@@ -31,6 +31,7 @@ public static class WritePolicy
         [Vcp.AudioVolume] = new(0, 0xFFFF),
         [Vcp.Gamma] = new(0, 0xFFFF),
         [Vcp.Sharpness] = new(0, 0xFFFF),
+        [Vcp.Saturation] = new(0, 0xFFFF),
         [Vcp.AudioMute] = new(1, 2),
         [Vcp.DisplayMode] = new(0, 0xFFFF),
         [Vcp.AsusOverdrive] = new(0, 0xFF, VendorSpecific: true),

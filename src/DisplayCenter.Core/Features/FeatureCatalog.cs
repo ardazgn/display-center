@@ -36,6 +36,7 @@ public static class FeatureCatalog
         public const string Mute = "mute";
         public const string Sharpness = "sharpness";
         public const string Gamma = "gamma";
+        public const string Saturation = "saturation";
         public const string GameVisual = "asus.gamevisual";
         public const string BlueLight = "asus.blue-light";
         public const string ShadowBoost = "asus.shadow-boost";
@@ -78,6 +79,7 @@ public static class FeatureCatalog
         Range(Ids.RedGain, Vcp.RedGain),
         Range(Ids.GreenGain, Vcp.GreenGain),
         Range(Ids.BlueGain, Vcp.BlueGain),
+        Range(Ids.Saturation, Vcp.Saturation),
         Range(Ids.Volume, Vcp.AudioVolume),
         new()
         {

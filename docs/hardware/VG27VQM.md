@@ -121,6 +121,8 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 - `0x90` is advertised but unsupported. The string writes `90AC` and `EFF0` without a space; the parser reads them as
   `90 AC` and `EF F0`.
 - `0x87` (sharpness) reads 0 and lists 0, 10, ... 100 as values.
+- `0x8A` (saturation) reads 100 of 100, and ASUS's own program shows "Renk Doygunluğu" (saturation) as 100. The app
+  offers it as a standard setting. It has been read only; no write has been tested.
 - `0x60` lists `03 0F 11` (DVI, DisplayPort, HDMI) and reads `0x0F`, matching the connection.
 - No code read a maximum of 0 and none read the locked value `0xFE`, so neither lock rule has been observed here.
 - `0x72` (gamma) is unsupported.

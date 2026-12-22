@@ -294,6 +294,25 @@ public class MonitorSessionTests
     }
 
     [Fact]
+    public async Task Saturation_is_read_written_and_locked_like_the_other_picture_settings()
+    {
+        var monitor = Samples.Asus();
+        using var session = Samples.Session(monitor);
+        await session.RefreshAsync().Soon();
+        Assert.Equal(SetOutcome.Applied, await session.SetAsync(Ids.Saturation, 60).Soon());
+        Assert.Equal(60u, monitor.CurrentValue(Vcp.Saturation));
+
+        // A picture mode that locks it is noticed when the mode is changed.
+        monitor.Lock(Vcp.Saturation);
+        await session.SetAsync(Ids.GameVisual, 1).Soon();
+        await session.FlushAsync().Soon();
+
+        Assert.Equal(FeatureState.Locked, session.GetFeature(Ids.Saturation)!.State);
+        Assert.Equal(SetOutcome.Locked, await session.SetAsync(Ids.Saturation, 70).Soon());
+        Assert.Single(monitor.Writes, w => w.Code == Vcp.Saturation);
+    }
+
+    [Fact]
     public async Task A_stale_handle_does_not_surface_to_the_caller()
     {
         var monitor = Samples.Asus();

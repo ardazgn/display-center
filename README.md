@@ -30,7 +30,7 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 
 These use the standard DDC/CI codes, so they are not tied to a brand. Each one appears only if the monitor reports that it has it. See [Supported monitors](#supported-monitors) for what has been tried on real hardware.
 
-- Brightness, contrast, sharpness and gamma
+- Brightness, contrast, sharpness, saturation and gamma
 - Color temperature preset and red, green and blue gains
 - Input source, with a confirmation before every switch
 - Speaker volume and mute
@@ -124,7 +124,7 @@ Any external monitor with working DDC/CI should be usable for the standard setti
 | ASUS VG27VQM | DisplayPort | yes | brightness, contrast, GameVisual (three modes), blue light filter, Shadow Boost, overdrive, crosshair, on-screen timer, FPS counter |
 | ASUS VG24V | HDMI | yes | brightness, contrast |
 
-**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. One input switch was tried on the VG24V (see [Switching inputs](#switching-inputs)). Other settings, including color temperature, have only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
+**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. One input switch was tried on the VG24V (see [Switching inputs](#switching-inputs)). Other settings, including color temperature, have only been tried against simulated monitors. Saturation has been read on the VG27VQM and never written. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
 
 Laptop screens do not speak DDC/CI. Display Center changes their brightness through Windows (WMI) instead. **This has not been tested on a laptop.**
 

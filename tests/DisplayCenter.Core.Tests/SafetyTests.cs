@@ -10,7 +10,7 @@ public class SafetyTests
     private static readonly byte[] Writable =
     [
         Vcp.Brightness, Vcp.Contrast, Vcp.ColorPreset, Vcp.RedGain, Vcp.GreenGain, Vcp.BlueGain, Vcp.InputSource,
-        Vcp.AudioVolume, Vcp.Gamma, Vcp.Sharpness, Vcp.AudioMute, Vcp.DisplayMode, Vcp.AsusOverdrive,
+        Vcp.AudioVolume, Vcp.Gamma, Vcp.Sharpness, Vcp.Saturation, Vcp.AudioMute, Vcp.DisplayMode, Vcp.AsusOverdrive,
         Vcp.AsusCrosshair, Vcp.AsusTimer, Vcp.AsusShadowBoost, Vcp.AsusBlueLight, Vcp.AsusFpsCounter, Vcp.AsusElmb,
     ];
 

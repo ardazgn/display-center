@@ -102,6 +102,7 @@ internal static class Samples
         [Vcp.RedGain] = new(100, 100),
         [Vcp.GreenGain] = new(100, 100),
         [Vcp.BlueGain] = new(100, 100),
+        [Vcp.Saturation] = new(100, 100),
         [Vcp.InputSource] = new(0x0F, 0),
         [Vcp.AudioVolume] = new(30, 100),
         [Vcp.AudioMute] = new(2, 0),

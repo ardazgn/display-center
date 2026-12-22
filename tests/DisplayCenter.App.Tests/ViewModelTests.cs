@@ -52,6 +52,19 @@ public sealed class ViewModelTests
     }
 
     [Fact]
+    public async Task Saturation_sits_with_the_color_settings_of_a_monitor_that_lists_it()
+    {
+        using var h = await Ready();
+
+        var color = h.Vg27.Sections.Single(s => s.Kind == SectionKind.Color);
+        Assert.Contains(color.Rows, r => r.Id == FeatureCatalog.Ids.Saturation);
+        Assert.Equal("Saturation", Harness.Range(h.Vg27, FeatureCatalog.Ids.Saturation).Name);
+        Assert.DoesNotContain(
+            h.Vg24.Sections.SelectMany(s => s.Rows.Concat(s.AdvancedRows)),
+            r => r.Id == FeatureCatalog.Ids.Saturation);
+    }
+
+    [Fact]
     public async Task Monitor_states_are_reported()
     {
         using var h = await Ready();

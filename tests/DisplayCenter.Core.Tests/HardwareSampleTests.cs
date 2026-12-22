@@ -65,7 +65,7 @@ public class HardwareSampleTests
         Assert.Equal(
             [
                 Ids.Brightness, Ids.Contrast, Ids.Input, Ids.ColorPreset, Ids.RedGain, Ids.GreenGain, Ids.BlueGain,
-                Ids.Volume, Ids.Mute, Ids.Sharpness, Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive,
+                Ids.Saturation, Ids.Volume, Ids.Mute, Ids.Sharpness, Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive,
                 Ids.Crosshair, Ids.Timer, Ids.FpsCounter,
             ],
             features.Select(f => f.Definition.Id));

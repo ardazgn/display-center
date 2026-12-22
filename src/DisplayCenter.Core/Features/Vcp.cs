@@ -26,6 +26,7 @@ public static class Vcp
     public const byte AudioVolume = 0x62;
     public const byte Gamma = 0x72;
     public const byte Sharpness = 0x87;
+    public const byte Saturation = 0x8A;
     public const byte AudioMute = 0x8D;
     public const byte FirmwareLevel = 0xC9;
 
@@ -37,7 +38,6 @@ public static class Vcp
     // Standard MCCS codes the application never writes, named for diagnostics.
     public const byte NewControlValue = 0x02;
     public const byte ActiveControl = 0x52;
-    public const byte Saturation = 0x8A;
     public const byte Orientation = 0xAA;
     public const byte HorizontalFrequency = 0xAC;
     public const byte VerticalFrequency = 0xAE;

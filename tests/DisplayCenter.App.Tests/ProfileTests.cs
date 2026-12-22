@@ -49,6 +49,10 @@ public sealed class ProfileTests
             editor.Monitors[0].Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
         Assert.Equal(usual, editor.Monitors[1].Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
         Assert.Contains(editor.Monitors[0].Settings, s => s.FeatureId == Ids.Timer && !s.IsIncluded);
+
+        // Saturation can go in a profile; only a monitor that lists it has it.
+        Assert.Contains(editor.Monitors[0].Settings, s => s.FeatureId == Ids.Saturation && !s.IsIncluded);
+        Assert.DoesNotContain(editor.Monitors[1].Settings, s => s.FeatureId == Ids.Saturation);
         Assert.All(editor.Monitors, m => Assert.DoesNotContain(m.Settings, s => s.FeatureId == Ids.Input));
 
         editor.Monitors[0].Settings[0].SetValueFromUser(66);
