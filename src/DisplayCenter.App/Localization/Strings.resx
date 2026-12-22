@@ -103,11 +103,11 @@
   <data name="Option.asus.crosshair.adaptive-small" xml:space="preserve"><value>Adaptive small</value></data>
   <data name="Option.asus.crosshair.adaptive-large" xml:space="preserve"><value>Adaptive large</value></data>
   <data name="Option.asus.timer.off" xml:space="preserve"><value>Off</value></data>
-  <data name="Option.asus.timer.30s" xml:space="preserve"><value>30 s</value></data>
-  <data name="Option.asus.timer.40s" xml:space="preserve"><value>40 s</value></data>
-  <data name="Option.asus.timer.50s" xml:space="preserve"><value>50 s</value></data>
-  <data name="Option.asus.timer.60s" xml:space="preserve"><value>60 s</value></data>
-  <data name="Option.asus.timer.90s" xml:space="preserve"><value>90 s</value></data>
+  <data name="Option.asus.timer.30min" xml:space="preserve"><value>30 min</value></data>
+  <data name="Option.asus.timer.40min" xml:space="preserve"><value>40 min</value></data>
+  <data name="Option.asus.timer.50min" xml:space="preserve"><value>50 min</value></data>
+  <data name="Option.asus.timer.60min" xml:space="preserve"><value>60 min</value></data>
+  <data name="Option.asus.timer.90min" xml:space="preserve"><value>90 min</value></data>
   <data name="Option.asus.fps-counter.off" xml:space="preserve"><value>Off</value></data>
   <data name="Option.asus.fps-counter.number" xml:space="preserve"><value>Number</value></data>
   <data name="Option.asus.fps-counter.bar" xml:space="preserve"><value>Bar graph</value></data>

@@ -196,10 +196,12 @@ internal static class Snapshotter
         await Page("main-failed-locked", Monitor("AUS27EA"));
         demo.Vg27.Unlock(Vcp.Contrast);
 
-        // Experimental features.
+        // Experimental features, on an ASUS model nobody has checked.
+        demo.Vg27Model = "AUS0000";
+        await monitors.RescanAsync();
         await main.Settings.SetShowExperimentalAsync(true);
         await SettleAsync();
-        await Page("main-vg27-experimental", Monitor("AUS27EA"));
+        await Page("main-experimental", Monitor("AUS0000"));
 
         demo.Unplugged = true;
         await monitors.RescanAsync();

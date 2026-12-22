@@ -227,19 +227,38 @@ public sealed class ViewModelTests
     [Fact]
     public async Task Unverified_features_are_hidden_until_experimental_is_on()
     {
-        using var h = await Ready();
+        using var h = new Harness();
+        h.Demo.Vg27Model = "AUS0000";
+        await h.ScanAsync();
 
-        Assert.Null(h.Vg27.Feature(FeatureCatalog.Ids.GameVisual));
-        Assert.DoesNotContain(h.Vg27.Sections, s => s.Kind == SectionKind.Asus);
+        Assert.Null(h.Monitor("AUS0000").Feature(FeatureCatalog.Ids.GameVisual));
+        Assert.DoesNotContain(h.Monitor("AUS0000").Sections, s => s.Kind == SectionKind.Asus);
 
         await h.Main.Settings.SetShowExperimentalAsync(true);
         await h.SettleAsync();
 
-        var mode = h.Vg27.Feature(FeatureCatalog.Ids.GameVisual);
+        var mode = h.Monitor("AUS0000").Feature(FeatureCatalog.Ids.GameVisual);
         Assert.NotNull(mode);
         Assert.True(mode.IsExperimental);
         Assert.True(mode.IsEnabled);
+        Assert.True(h.Monitor("AUS0000").Sections.Single(s => s.Kind == SectionKind.Asus).HasExperimental);
         Assert.DoesNotContain(h.Vg24.Sections, s => s.Kind == SectionKind.Asus);
+        Assert.Equal(0, h.WriteCount);
+    }
+
+    [Fact]
+    public async Task Verified_features_are_shown_without_the_experimental_mark()
+    {
+        using var h = await Ready();
+
+        var asus = h.Vg27.Sections.Single(s => s.Kind == SectionKind.Asus);
+        Assert.False(asus.HasExperimental);
+        Assert.Equal(7, asus.Rows.Count);
+        Assert.All(asus.Rows, row => Assert.False(row.IsExperimental));
+        Assert.Null(h.Vg27.Feature(FeatureCatalog.Ids.Elmb));
+
+        var timer = Assert.IsType<ChoiceFeatureViewModel>(h.Vg27.Feature(FeatureCatalog.Ids.Timer));
+        Assert.Equal(["Off", "30 min", "40 min", "50 min", "60 min", "90 min"], timer.Options.Select(o => o.Label));
         Assert.Equal(0, h.WriteCount);
     }
 
@@ -249,7 +268,7 @@ public sealed class ViewModelTests
         using var h = await Ready();
 
         Assert.Equal(
-            [SectionKind.Picture, SectionKind.Color, SectionKind.Input, SectionKind.Sound],
+            [SectionKind.Picture, SectionKind.Color, SectionKind.Input, SectionKind.Sound, SectionKind.Asus],
             h.Vg27.Sections.Select(s => s.Kind));
         Assert.Equal(3, h.Vg27.Sections.Single(s => s.Kind == SectionKind.Color).AdvancedRows.Count);
         Assert.Null(h.Vg24.Feature(FeatureCatalog.Ids.Mute));

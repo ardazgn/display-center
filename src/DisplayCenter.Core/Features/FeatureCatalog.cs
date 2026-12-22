@@ -131,7 +131,10 @@ public static class FeatureCatalog
             (7, "blue-dot"), (8, "green-dot"), (9, "blue-mini-duplex"), (10, "green-mini-duplex"),
             (11, "blue-heavy-duplex"), (12, "green-heavy-duplex"), (13, "adaptive-dot"),
             (14, "adaptive-small"), (15, "adaptive-large")),
-        AsusEnum(Ids.Timer, Vcp.AsusTimer, (0, "off"), (1, "30s"), (2, "40s"), (3, "50s"), (4, "60s"), (5, "90s")),
+        AsusEnum(
+            Ids.Timer,
+            Vcp.AsusTimer,
+            (0, "off"), (1, "30min"), (2, "40min"), (3, "50min"), (4, "60min"), (5, "90min")),
         AsusEnum(Ids.FpsCounter, Vcp.AsusFpsCounter, (0, "off"), (1, "number"), (2, "bar")),
     ];
 

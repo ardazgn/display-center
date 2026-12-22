@@ -34,6 +34,9 @@ internal sealed class SectionViewModel(SectionKind kind) : ObservableObject
 
     public bool IsVisible => Rows.Concat(AdvancedRows).Any(r => r.IsVisible);
 
+    /// <summary>Whether a shown row has not been checked on this model, so the card says what that means.</summary>
+    public bool HasExperimental => Rows.Concat(AdvancedRows).Any(r => r.IsVisible && r.IsExperimental);
+
     public void Refresh() => OnPropertyChanged(string.Empty);
 }
 

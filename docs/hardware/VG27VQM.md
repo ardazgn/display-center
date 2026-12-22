@@ -2,7 +2,7 @@
 
 DisplayPort, 240 Hz. Read on 2026-12-22 with `DisplayCenter.Probe` (two runs, identical results).
 
-**The readings below are reads only. Writes were tested separately on the same day, see [Write tests](#write-tests-2026-12-22). No meaning of a manufacturer code has been verified.**
+**The readings below are reads only. Writes were tested separately on the same day, see [Write tests](#write-tests-2026-12-22) for the standard codes and [ASUS settings tried in the app](#asus-settings-tried-in-the-app-2026-12-22) for the manufacturer codes.**
 
 ## Capabilities string (raw)
 
@@ -13,8 +13,8 @@ DisplayPort, 240 Hz. Read on 2026-12-22 with `DisplayCenter.Probe` (two runs, id
 ## Codes
 
 Every advertised code plus every code in the feature catalog. "unsupported" means Windows reported
-`ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED`. Names marked "(unverified)" are what the catalog calls the code; nobody
-has checked that the code does that on this monitor.
+`ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED`. Names of manufacturer codes are what the catalog calls them. Those marked
+"(unverified)" have not been checked on this monitor; the others were tried later, see below.
 
 | Code | Advertised | Listed values | Current | Maximum | Name in the catalog / MCCS |
 |---|---|---|---|---|---|
@@ -45,19 +45,19 @@ has checked that the code does that on this monitor.
 | `0xC8` | yes |  | 5 (0x0005) | 65302 (0xFF16) | controller id |
 | `0xCC` | yes | 01 02 03 04 05 06 07 08 09 0A 0C 0D 11 12 14 1A 1E 1F 23 26 27 | 12 (0x000C) | 39 (0x0027) | osd language |
 | `0xD6` | yes | 01 05 | 1 (0x0001) | 4 (0x0004) | power mode |
-| `0xDC` | yes | 01 02 03 04 05 06 07 08 | 5 (0x0005) | 8 (0x0008) | asus.gamevisual (unverified) |
+| `0xDC` | yes | 01 02 03 04 05 06 07 08 | 5 (0x0005) | 8 (0x0008) | asus.gamevisual |
 | `0xDF` | yes |  | 514 (0x0202) | 65535 (0xFFFF) | mccs version |
-| `0xE0` | yes | 00 01 02 03 04 05 | 3 (0x0003) | 5 (0x0005) | asus.overdrive (unverified) |
+| `0xE0` | yes | 00 01 02 03 04 05 | 3 (0x0003) | 5 (0x0005) | asus.overdrive |
 | `0xE1` | yes | 00 01 | 0 (0x0000) | 1 (0x0001) |  |
 | `0xE2` | yes | 00 01 | 1 (0x0001) | 1 (0x0001) |  |
-| `0xE3` | yes | 00 01 02 03 04 05 06 | 0 (0x0000) | 5 (0x0005) | asus.crosshair (unverified) |
-| `0xE4` | yes | 00 01 02 03 04 05 | 0 (0x0000) | 5 (0x0005) | asus.timer (unverified) |
-| `0xE5` | yes | 00 01 02 03 | 0 (0x0000) | 3 (0x0003) | asus.shadow-boost (unverified) |
-| `0xE6` | yes | 00 01 02 03 04 | 0 (0x0000) | 5 (0x0005) | asus.blue-light (unverified) |
+| `0xE3` | yes | 00 01 02 03 04 05 06 | 0 (0x0000) | 5 (0x0005) | asus.crosshair |
+| `0xE4` | yes | 00 01 02 03 04 05 | 0 (0x0000) | 5 (0x0005) | asus.timer |
+| `0xE5` | yes | 00 01 02 03 | 0 (0x0000) | 3 (0x0003) | asus.shadow-boost |
+| `0xE6` | yes | 00 01 02 03 04 | 0 (0x0000) | 5 (0x0005) | asus.blue-light |
 | `0xE7` | yes | 00 01 | 0 (0x0000) | 1 (0x0001) |  |
 | `0xE8` | yes | 01 02 03 04 | unsupported |  |  |
 | `0xE9` | yes | FE | 0 (0x0000) | 1 (0x0001) |  |
-| `0xEA` | yes | 00 01 02 | 0 (0x0000) | 2 (0x0002) | asus.fps-counter (unverified) |
+| `0xEA` | yes | 00 01 02 | 0 (0x0000) | 2 (0x0002) | asus.fps-counter |
 | `0xEB` | yes | 00 01 02 03 04 05 06 07 | unsupported |  |  |
 | `0xEC` | yes | 01 | unsupported |  |  |
 | `0xEE` | **no** |  | 0 (0x0000) | 1 (0x0001) | asus.elmb (unverified) |
@@ -107,12 +107,11 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 - `0xEE` is **not advertised** but answers 0 of 1. The catalog only offers advertised codes, so ELMB does not appear
   for this monitor. Whether `0xEE` is ELMB here is unknown.
 - `0xE2` lists `00 01` and reads 1 of 1: a two-state setting. It cannot be the PG32UCWM's HDR preset register.
-- `0xE3` lists `00`-`06`, the older crosshair style set. The catalog only names styles 7-15, so styles 1-6 show up as
-  unknown options.
+- `0xE3` lists `00`-`06`, the older crosshair style set, and reports a maximum of 5. The catalog names them Style 1
+  to Style 6.
 - `0xE5` lists 0-3 (PG32UCWM: 0-4).
-- `0xE6` lists 0-4 but reports a **maximum of 5**. The catalog treats blue light as a range up to the reported
-  maximum, so it would allow writing 5, which the monitor does not list. This needs settling before the feature is
-  verified.
+- `0xE6` lists 0-4 but reports a **maximum of 5**. The app goes by the list, so it stops at 4. What 5 would do has
+  not been tried.
 - `0xEF` reads 194 (`0x00C2`), maximum the same. On the PG32UCWM the maximum is the ASUS VCP version (`0x0217`).
   Here the version byte would be 0, so the PG32UCWM's "version 2" meanings should not be assumed.
 - `0xDC` lists 1-8 with no high-byte values and reads 5 (Racing in the PG32UCWM table).
@@ -128,7 +127,7 @@ The right column is what the code was observed to do on a ROG Swift PG32UCWM. It
 
 ## Write tests (2026-12-22)
 
-Only standard codes were written. **No ASUS-specific code and no input switch has been tested.**
+These tests wrote standard codes only. **No input switch has been tested on this monitor.**
 
 Direct writes to this monitor, each read back and then restored:
 
@@ -143,3 +142,30 @@ In the app:
 - The global hotkey Ctrl+Alt+PageUp moved both monitors by 10: this one 8 -> 18, the VG24V 12 -> 22.
 - A profile with brightness, contrast and color preset put both monitors back. Only brightness differed from the
   profile, so only brightness was actually written; contrast and color preset writes were not exercised by it.
+
+## ASUS settings tried in the app (2026-12-22)
+
+The owner changed each setting in Display Center while watching the screen. The registers were read afterwards.
+
+| Setting | Code | Tried | Seen |
+|---|---|---|---|
+| blue light filter | `0xE6` | 4, then 0 | worked |
+| Shadow Boost | `0xE5` | 3, then 0 | worked |
+| overdrive | `0xE0` | 5, then 3 | worked |
+| GameVisual | `0xDC` | Cinema, Scenery, then Racing | worked |
+| crosshair | `0xE3` | styles 1 to 6 | all worked, including 6 although the reported maximum is 5 |
+| on-screen timer | `0xE4` | timer values | worked; the durations are **minutes**, not seconds |
+| FPS counter | `0xEA` | number and bar | both worked |
+
+The blue light filter, Shadow Boost, overdrive and GameVisual registers read back at their old values.
+
+Limits of this evidence:
+
+- The crosshair shapes were not written down, so they keep the names Style 1 to Style 6.
+- 30 and 60 were the timer values suggested to try. That 40, 50 and 90 are minutes too is inferred from the same scale.
+- Not tested: ELMB (`0xEE`, not advertised), the other GameVisual modes and input switching. Nothing ASUS-specific
+  was tried on the VG24V, which lists none of these codes.
+
+Open observation: after the first round the color preset (`0x14`) had changed from 5 (6500 K) to 11 (User 1) and the
+gains from 98/92/93 to 100/100/100. The cause is unknown. The owner may have changed it, or a GameVisual change may
+do it.

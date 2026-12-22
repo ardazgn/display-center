@@ -1,4 +1,5 @@
 using System.Collections.Frozen;
+using Ids = DisplayCenter.Core.Features.FeatureCatalog.Ids;
 
 namespace DisplayCenter.Core.Features;
 
@@ -12,7 +13,12 @@ public static class VerifiedFeatures
     private static readonly FrozenDictionary<string, FrozenSet<string>> ByModel =
         new Dictionary<string, FrozenSet<string>>
         {
-            ["AUS27EA"] = FrozenSet<string>.Empty, // ASUS VG27VQM
+            // ASUS VG27VQM. ELMB is not advertised and was not tried.
+            ["AUS27EA"] = new[]
+            {
+                Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive, Ids.Crosshair, Ids.Timer,
+                Ids.FpsCounter,
+            }.ToFrozenSet(),
             ["AUS2420"] = FrozenSet<string>.Empty, // ASUS VG24V
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 

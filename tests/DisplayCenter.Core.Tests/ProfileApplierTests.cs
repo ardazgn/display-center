@@ -142,7 +142,7 @@ public class ProfileApplierTests
     public async Task Unverified_features_are_applied_only_if_the_session_allows_them()
     {
         var monitor = Vg27();
-        using var session = await Open(monitor, allowUnverified: false);
+        using var session = await Open(monitor, "AUS0000", allowUnverified: false);
 
         var report = await Apply(Applier(), For(session, (Ids.BlueLight, 2), (Ids.Brightness, 30)), session);
 
@@ -327,7 +327,7 @@ public class ProfileApplierTests
     {
         var monitor = Vg27();
         monitor.Lock(Vcp.Contrast);
-        using var session = await Open(monitor, allowUnverified: false);
+        using var session = await Open(monitor, "AUS0000", allowUnverified: false);
         monitor.SetValue(Vcp.Brightness, 33, 100);
         string[] chosen = [Ids.Brightness, Ids.Contrast, Ids.Input, Ids.GameVisual, Ids.Gamma];
 

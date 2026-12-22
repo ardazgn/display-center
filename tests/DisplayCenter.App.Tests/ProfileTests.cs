@@ -41,13 +41,15 @@ public sealed class ProfileTests
         var editor = h.Model.Profiles.Editor!;
 
         Assert.Equal(["ASUS VG27VQM", "ASUS VG24V"], editor.Monitors.Select(m => m.Name));
-        foreach (var monitor in editor.Monitors)
-        {
-            Assert.Equal(
-                [Ids.Brightness, Ids.Contrast, Ids.ColorPreset],
-                monitor.Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
-            Assert.DoesNotContain(monitor.Settings, s => s.FeatureId == Ids.Input);
-        }
+        // GameVisual is verified on the VG27VQM, so it is offered and ticked there without experimental features.
+        // The other ASUS settings are offered but left for the user to tick.
+        string[] usual = [Ids.Brightness, Ids.Contrast, Ids.ColorPreset];
+        Assert.Equal(
+            [.. usual, Ids.GameVisual],
+            editor.Monitors[0].Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
+        Assert.Equal(usual, editor.Monitors[1].Settings.Where(s => s.IsIncluded).Select(s => s.FeatureId));
+        Assert.Contains(editor.Monitors[0].Settings, s => s.FeatureId == Ids.Timer && !s.IsIncluded);
+        Assert.All(editor.Monitors, m => Assert.DoesNotContain(m.Settings, s => s.FeatureId == Ids.Input));
 
         editor.Monitors[0].Settings[0].SetValueFromUser(66);
         editor.Name = " Night ";

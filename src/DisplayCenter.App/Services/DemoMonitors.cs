@@ -74,6 +74,12 @@ internal sealed class DemoMonitors : IMonitorSource
 
     public bool Unplugged { get; set; }
 
+    /// <summary>
+    /// EDID model of the first monitor. Another value stands for an ASUS model nobody has checked, to show and
+    /// test experimental settings.
+    /// </summary>
+    public string Vg27Model { get; set; } = "AUS27EA";
+
     public IReadOnlyList<DetectedMonitor> Enumerate()
     {
         if (Unplugged)
@@ -83,7 +89,7 @@ internal sealed class DemoMonitors : IMonitorSource
 
         var monitors = new List<DetectedMonitor>
         {
-            new(new MonitorId("AUS27EA", "demo-1"), Vg27.Open)
+            new(new MonitorId(Vg27Model, "demo-1"), Vg27.Open)
             {
                 FriendlyName = "VG27VQM",
                 Connection = ConnectionKind.DisplayPort,

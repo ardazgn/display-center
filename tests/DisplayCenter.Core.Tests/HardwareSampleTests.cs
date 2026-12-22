@@ -69,7 +69,7 @@ public class HardwareSampleTests
                 Ids.Crosshair, Ids.Timer, Ids.FpsCounter,
             ],
             features.Select(f => f.Definition.Id));
-        Assert.All(features, f => Assert.Equal(!f.Definition.IsAsus, f.IsVerified));
+        Assert.All(features, f => Assert.True(f.IsVerified));
         Assert.Equal(
             [1, 2, 3, 4, 5, 6, 7, 8],
             features.Single(f => f.Definition.Id == Ids.GameVisual).Options.Select(o => (int)o.Value));
@@ -78,6 +78,12 @@ public class HardwareSampleTests
         Assert.Equal(
             ["asus.crosshair.off", .. Enumerable.Range(1, 6).Select(n => $"asus.crosshair.style-{n}")],
             features.Single(f => f.Definition.Id == Ids.Crosshair).Options.Select(o => o.Key));
+
+        // The timer counts minutes. Saved values are the register numbers, not these names.
+        Assert.Equal(
+            [(0, "off"), (1, "30min"), (2, "40min"), (3, "50min"), (4, "60min"), (5, "90min")],
+            features.Single(f => f.Definition.Id == Ids.Timer).Options
+                .Select(o => ((int)o.Value, o.Key["asus.timer.".Length..])));
     }
 
     [Fact]

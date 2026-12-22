@@ -1,6 +1,6 @@
 # Display Center
 
-Display Center is a Windows 11 tray app that changes your monitor's own settings, such as brightness, contrast and input source, over DDC/CI, so you do not have to use the buttons on the monitor. It shows the controls a monitor says it has, and it has extra, experimental controls for ASUS monitors.
+Display Center is a Windows 11 tray app that changes your monitor's own settings, such as brightness, contrast and input source, over DDC/CI, so you do not have to use the buttons on the monitor. It shows the controls a monitor says it has, and it has extra controls for ASUS monitors, experimental on models where nobody has checked them.
 
 Display Center is an independent project. It is not affiliated with, endorsed by or supported by ASUS, and it is not ASUS DisplayWidget Center.
 
@@ -16,9 +16,9 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 |---|
 | ![Profiles page listing three profiles, each with its settings and a shortcut box](docs/images/profiles.png) |
 
-| Confirmation before switching inputs | Experimental ASUS settings |
+| Confirmation before switching inputs | ASUS settings |
 |---|---|
-| ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings, each marked as experimental](docs/images/experimental.png) |
+| ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings of the VG27VQM: picture mode, filters, overdrive, crosshair, timer and FPS counter](docs/images/asus.png) |
 
 ## Features
 
@@ -38,7 +38,7 @@ These use the standard DDC/CI codes, so they are not tied to a brand. Each one a
 
 ### Profiles
 
-A profile is a named set of settings, such as brightness and color temperature for the night. A new profile starts from what the monitors are set to now; you tick what it should change. Brightness, contrast and color temperature are ticked to begin with (and GameVisual mode, if experimental features are on). A profile never contains the input source.
+A profile is a named set of settings, such as brightness and color temperature for the night. A new profile starts from what the monitors are set to now; you tick what it should change. Brightness, contrast and color temperature are ticked to begin with, and so is GameVisual mode where the app offers it, because a monitor's picture mode affects the other settings. A profile never contains the input source.
 
 Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
 
@@ -62,11 +62,15 @@ After a hotkey changes something, a short confirmation appears at the bottom of 
 - Only one copy runs per Windows user. Starting it again opens the quick panel of the running one, or the main window with `--show`.
 - The app looks for monitors again when the display setup changes, when a monitor is connected or removed, and after the PC wakes up or is unlocked. After waking or unlocking, it keeps asking monitors that are slow to answer for about half a minute.
 
-### ASUS settings (experimental)
+### ASUS settings
 
 GameVisual mode, blue light filter, Shadow Boost, ELMB, overdrive, crosshair, on-screen timer and FPS counter.
 
-These use manufacturer-specific codes. **Nobody has yet checked what they do on any particular model**, so a control may do something other than its name says, or nothing at all. They are hidden until you turn on **Settings > Show experimental features**. Even then, a control appears only on an ASUS monitor that lists its code. The VG27VQM does not list ELMB, and the VG24V lists none of these, so it gets no ASUS settings.
+These use manufacturer-specific codes, so what a code does has to be checked on each model. A control appears only on an ASUS monitor that lists its code.
+
+- **VG27VQM:** all of them except ELMB, which it does not list, have been tried on the monitor and are shown like any other setting. Of the GameVisual modes only Cinema, Scenery and Racing were tried. The timer durations are minutes. Which crosshair number draws which shape was not written down, so they are named by number.
+- **VG24V:** it lists none of these codes, so it gets no ASUS settings.
+- **Other ASUS models:** nobody has checked these settings, so a control may do something other than its name says, or nothing at all. They are marked as experimental and hidden until you turn on **Settings > Show experimental features**.
 
 The app never sends factory reset, color reset, power off, OSD language or key lock commands.
 
@@ -76,10 +80,10 @@ Any external monitor with working DDC/CI should be usable for the standard setti
 
 | Monitor | Connection | Read | Written and verified on hardware |
 |---|---|---|---|
-| ASUS VG27VQM | DisplayPort | yes | brightness, contrast |
+| ASUS VG27VQM | DisplayPort | yes | brightness, contrast, GameVisual (three modes), blue light filter, Shadow Boost, overdrive, crosshair, on-screen timer, FPS counter |
 | ASUS VG24V | HDMI | yes | brightness, contrast |
 
-**Only brightness and contrast writes have been verified on real hardware.** On both monitors each was written, read back and put back. Brightness was also changed on real hardware through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. Every other setting, including color temperature, input switching and all ASUS settings, has only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
+**Settings that are not in the table have not been verified on real hardware.** On both monitors brightness and contrast were written, read back and put back. Brightness was also changed through the app: with the slider (VG27VQM), with the global hotkeys and by applying a profile. The ASUS settings of the VG27VQM were tried in the app while watching the screen. Other settings, including color temperature and input switching, have only been tried against simulated monitors. The readings and write tests of both monitors are in [docs/hardware](docs/hardware).
 
 Laptop screens do not speak DDC/CI. Display Center changes their brightness through Windows (WMI) instead. **This has not been tested on a laptop.**
 

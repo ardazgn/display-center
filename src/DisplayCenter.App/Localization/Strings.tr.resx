@@ -103,11 +103,11 @@
   <data name="Option.asus.crosshair.adaptive-small" xml:space="preserve"><value>Uyarlanır küçük</value></data>
   <data name="Option.asus.crosshair.adaptive-large" xml:space="preserve"><value>Uyarlanır büyük</value></data>
   <data name="Option.asus.timer.off" xml:space="preserve"><value>Kapalı</value></data>
-  <data name="Option.asus.timer.30s" xml:space="preserve"><value>30 sn</value></data>
-  <data name="Option.asus.timer.40s" xml:space="preserve"><value>40 sn</value></data>
-  <data name="Option.asus.timer.50s" xml:space="preserve"><value>50 sn</value></data>
-  <data name="Option.asus.timer.60s" xml:space="preserve"><value>60 sn</value></data>
-  <data name="Option.asus.timer.90s" xml:space="preserve"><value>90 sn</value></data>
+  <data name="Option.asus.timer.30min" xml:space="preserve"><value>30 dk</value></data>
+  <data name="Option.asus.timer.40min" xml:space="preserve"><value>40 dk</value></data>
+  <data name="Option.asus.timer.50min" xml:space="preserve"><value>50 dk</value></data>
+  <data name="Option.asus.timer.60min" xml:space="preserve"><value>60 dk</value></data>
+  <data name="Option.asus.timer.90min" xml:space="preserve"><value>90 dk</value></data>
   <data name="Option.asus.fps-counter.off" xml:space="preserve"><value>Kapalı</value></data>
   <data name="Option.asus.fps-counter.number" xml:space="preserve"><value>Sayı</value></data>
   <data name="Option.asus.fps-counter.bar" xml:space="preserve"><value>Çubuk grafik</value></data>

@@ -61,10 +61,21 @@ public class RefreshAndGateTests
         Assert.Equal(1 + session.Features.Count, monitor.CallCount); // capabilities, then one read each
     }
 
+    [Fact]
+    public void The_vg27vqm_has_the_asus_features_that_were_tried_on_it()
+    {
+        Assert.Equal(
+            [
+                Ids.GameVisual, Ids.BlueLight, Ids.ShadowBoost, Ids.Overdrive, Ids.Crosshair, Ids.Timer,
+                Ids.FpsCounter,
+            ],
+            FeatureCatalog.All.Where(f => f.IsAsus && VerifiedFeatures.IsVerified("AUS27EA", f)).Select(f => f.Id));
+    }
+
     [Theory]
-    [InlineData("AUS27EA")]
     [InlineData("AUS2420")]
-    public void Nothing_is_verified_yet_on_the_known_models(string model)
+    [InlineData("AUS0000")]
+    public void No_asus_feature_is_verified_on_other_models(string model)
     {
         foreach (var definition in FeatureCatalog.All)
         {
@@ -90,7 +101,7 @@ public class RefreshAndGateTests
     public async Task Unverified_features_are_marked_and_not_written_by_default()
     {
         var monitor = Samples.Asus();
-        using var session = Samples.Session(monitor);
+        using var session = Samples.Session(monitor, "AUS0000");
         await session.RefreshAsync().Soon();
 
         Assert.True(session.GetFeature(Ids.Brightness)!.IsVerified);
@@ -104,10 +115,21 @@ public class RefreshAndGateTests
     }
 
     [Fact]
+    public async Task Verified_features_are_written_without_experimental_features()
+    {
+        var monitor = Samples.Asus();
+        using var session = Samples.Session(monitor, "AUS27EA");
+        await session.RefreshAsync().Soon();
+
+        Assert.Equal(SetOutcome.Applied, await session.SetAsync(Ids.BlueLight, 2).Soon());
+        Assert.Equal(2u, monitor.CurrentValue(Vcp.AsusBlueLight));
+    }
+
+    [Fact]
     public async Task Experimental_sessions_may_write_unverified_features()
     {
         var monitor = Samples.Asus();
-        using var session = Samples.Session(monitor, options: Samples.Experimental());
+        using var session = Samples.Session(monitor, "AUS0000", Samples.Experimental());
         await session.RefreshAsync().Soon();
 
         Assert.Equal(SetOutcome.Applied, await session.SetAsync(Ids.BlueLight, 2).Soon());
