@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DisplayCenter.App.Localization;
 using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Hotkeys;
 
 namespace DisplayCenter.App.ViewModels;
 
@@ -10,6 +11,7 @@ namespace DisplayCenter.App.ViewModels;
 internal sealed class MonitorsViewModel : ObservableObject
 {
     private readonly ViewModelContext _context;
+    private readonly BrightnessStepper _stepper = new();
     private int _level;
     private bool _conflict;
     private int _step;
@@ -27,6 +29,9 @@ internal sealed class MonitorsViewModel : ObservableObject
     }
 
     public ObservableCollection<MonitorViewModel> Items { get; } = [];
+
+    /// <summary>A monitor finished loading or its inputs changed.</summary>
+    public event EventHandler? InputsChanged;
 
     public IAsyncRelayCommand RescanCommand { get; }
 
@@ -97,16 +102,107 @@ internal sealed class MonitorsViewModel : ObservableObject
             return;
         }
 
+        _stepper.Reset();
+        MoveLinked(level);
+    }
+
+    /// <summary>
+    /// Brightness up or down on every monitor, for the hotkeys: linked monitors move with the shared level,
+    /// others each on their own; either way they keep their distance.
+    /// </summary>
+    /// <returns>What each monitor is now set to, in percent.</returns>
+    public IReadOnlyList<(MonitorViewModel Monitor, int Percent)> StepBrightness(int delta)
+    {
+        if (IsLinked)
+        {
+            StepLinked(delta);
+        }
+        else
+        {
+            StepSeparately(delta);
+        }
+
+        return [.. Members.Select(m => (m.Monitor, m.Brightness.Percent!.Value))];
+    }
+
+    /// <summary>Brightness is about to change by other means: what the hotkeys asked for no longer counts.</summary>
+    public void ResetSteps() => _stepper.Reset();
+
+    /// <summary>
+    /// Takes the shared level and the offsets from what the monitors show now, after something else set them.
+    /// Writes nothing.
+    /// </summary>
+    public void Rebase()
+    {
+        _stepper.Reset();
+        var members = Members.ToList();
+        if (!IsLinked || members.Count == 0)
+        {
+            return;
+        }
+
+        _level = members.Max(m => m.Brightness.Percent!.Value);
+        SaveOffsets(members.ToDictionary(m => m.Monitor.Managed.Key, m => m.Brightness.Percent!.Value - _level));
+        OnPropertyChanged(nameof(LinkedLevel));
+        OnPropertyChanged(nameof(LinkedSliderValue));
+    }
+
+    private void StepSeparately(int delta)
+    {
+        var members = Members.ToList();
+        var readings = members
+            .Select(m => new BrightnessReading(
+                m.Monitor.Managed.Id, (uint)m.Brightness.SliderValue, m.Brightness.Maximum))
+            .ToList();
+        foreach (var target in _stepper.Step(readings, delta))
+        {
+            Set(members.First(m => m.Monitor.Managed.Id == target.Id).Brightness, target.Value);
+        }
+    }
+
+    private void StepLinked(int delta)
+    {
+        var members = Members.ToList();
+
+        // Something else moved a monitor away from level plus offset: start from what is really there.
+        if (members.Any(m => m.Brightness.SliderValue != Math.Round(
+            Math.Clamp(_level + Offset(m.Monitor.Managed.Key), 0, 100) * m.Brightness.Maximum / 100.0,
+            MidpointRounding.AwayFromZero)))
+        {
+            Rebase();
+        }
+
+        // If every offset points away from where we are heading, the level would reach its end before any
+        // monitor does. Renumbering level and offsets changes nothing on screen and frees the way.
+        var offsets = members.Select(m => Offset(m.Monitor.Managed.Key)).ToList();
+        int shift = delta > 0 ? Math.Max(0, -offsets.Max()) : Math.Min(0, -offsets.Min());
+        if (shift != 0)
+        {
+            _level = Math.Clamp(_level - shift, 0, 100);
+            SaveOffsets(members.ToDictionary(m => m.Monitor.Managed.Key, m => Offset(m.Monitor.Managed.Key) + shift));
+        }
+
+        MoveLinked(Math.Clamp(_level + delta, 0, 100));
+    }
+
+    private void MoveLinked(int level)
+    {
         _level = level;
         OnPropertyChanged(nameof(LinkedLevel));
         OnPropertyChanged(nameof(LinkedSliderValue));
         foreach (var (monitor, brightness) in Members.ToList())
         {
             int percent = Math.Clamp(level + Offset(monitor.Managed.Key), 0, 100);
-            brightness.UserChanged = null;
-            brightness.SetFromUser(percent * brightness.Maximum / 100.0);
-            brightness.UserChanged = OnMonitorBrightnessChanged;
+            Set(brightness, percent * brightness.Maximum / 100.0);
         }
+    }
+
+    /// <summary>Writes a brightness without treating it as the user moving that monitor's own slider.</summary>
+    private void Set(RangeFeatureViewModel brightness, double value)
+    {
+        brightness.UserChanged = null;
+        brightness.SetFromUser(value);
+        brightness.UserChanged = OnMonitorBrightnessChanged;
     }
 
     public int Offset(string key) => _context.Settings.Current.BrightnessOffsets.GetValueOrDefault(key);
@@ -135,6 +231,7 @@ internal sealed class MonitorsViewModel : ObservableObject
         }
 
         Reconcile();
+        InputsChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(IsScanning));
         OnPropertyChanged(nameof(IsEmpty));
         RefreshLinkState();
@@ -151,6 +248,7 @@ internal sealed class MonitorsViewModel : ObservableObject
     /// <summary>Moving one monitor's slider while linked changes that monitor's offset.</summary>
     private void OnMonitorBrightnessChanged(RangeFeatureViewModel brightness)
     {
+        _stepper.Reset();
         if (IsLinked && brightness.Percent is { } percent)
         {
             SaveOffsets(new() { [brightness.Monitor.Managed.Key] = percent - _level });
@@ -169,10 +267,11 @@ internal sealed class MonitorsViewModel : ObservableObject
             return s with { BrightnessOffsets = offsets };
         });
 
+    /// <summary>A scan the user asked for also reads the capabilities strings again.</summary>
     private async Task RescanAsync()
     {
         CheckForConflicts();
-        await _context.Monitors.RescanAsync();
+        await _context.Monitors.RescanAsync(rereadCapabilities: true);
     }
 
     private void OnValueChanged(string key, string featureId)

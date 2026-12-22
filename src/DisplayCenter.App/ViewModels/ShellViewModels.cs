@@ -10,10 +10,14 @@ internal sealed class ConfirmationViewModel : ObservableObject
     private readonly Func<string> _title;
     private readonly Func<string> _body;
 
-    public ConfirmationViewModel(Func<string> title, Func<string> body, Action confirm, Action cancel)
+    private readonly Func<string> _action;
+
+    public ConfirmationViewModel(
+        Func<string> title, Func<string> body, Func<string> action, Action confirm, Action cancel)
     {
         _title = title;
         _body = body;
+        _action = action;
         ConfirmCommand = new RelayCommand(confirm);
         CancelCommand = new RelayCommand(cancel);
     }
@@ -21,6 +25,12 @@ internal sealed class ConfirmationViewModel : ObservableObject
     public string Title => _title();
 
     public string Body => _body();
+
+    /// <summary>The label of the button that goes ahead.</summary>
+    public string Action => _action();
+
+    /// <summary>The monitor the question is about, if any: the question goes when the monitor does.</summary>
+    public MonitorViewModel? About { get; init; }
 
     public IRelayCommand ConfirmCommand { get; }
 
@@ -38,6 +48,13 @@ internal abstract class ShellViewModel : ObservableObject
     {
         Monitors = monitors;
         Localizer.Instance.LanguageChanged += (_, _) => Confirmation?.Retranslate();
+        monitors.Items.CollectionChanged += (_, _) =>
+        {
+            if (Confirmation?.About is { } about && !monitors.Items.Contains(about))
+            {
+                CancelConfirmation();
+            }
+        };
     }
 
     public MonitorsViewModel Monitors { get; }
@@ -71,6 +88,7 @@ internal abstract class ShellViewModel : ObservableObject
         Confirmation = new ConfirmationViewModel(
             () => text.Format("Input.ConfirmTitle", feature.Monitor.Name, item.Label),
             () => text[leavesThisPc ? "Input.ConfirmBody" : "Input.ConfirmBodyOther"],
+            () => text["Input.ConfirmAction"],
             confirm: () =>
             {
                 Confirmation = null;
@@ -80,30 +98,64 @@ internal abstract class ShellViewModel : ObservableObject
             {
                 Confirmation = null;
                 feature.Revert();
-            });
+            })
+        {
+            About = feature.Monitor,
+        };
+    }
+
+    /// <summary>Asks before something that cannot be undone.</summary>
+    public void Ask(Func<string> title, Func<string> body, Func<string> action, Action confirm)
+    {
+        CancelConfirmation();
+        Confirmation = new ConfirmationViewModel(
+            title,
+            body,
+            action,
+            confirm: () =>
+            {
+                Confirmation = null;
+                confirm();
+            },
+            cancel: () => Confirmation = null);
     }
 
     public void CancelConfirmation() => Confirmation?.CancelCommand.Execute(null);
 }
 
-internal sealed class FlyoutViewModel(MonitorsViewModel monitors) : ShellViewModel(monitors);
+internal sealed class FlyoutViewModel(MonitorsViewModel monitors, ProfilesViewModel profiles)
+    : ShellViewModel(monitors)
+{
+    public ProfilesViewModel Profiles { get; } = profiles;
+}
+
+/// <summary>The small window that asks before a hotkey switches an input.</summary>
+internal sealed class PromptViewModel(MonitorsViewModel monitors) : ShellViewModel(monitors);
 
 internal sealed class MainViewModel : ShellViewModel
 {
     private object? _page;
     private string? _pageKey;
 
-    public MainViewModel(MonitorsViewModel monitors, SettingsViewModel settings)
+    public MainViewModel(MonitorsViewModel monitors, SettingsViewModel settings, ProfilesViewModel profiles)
         : base(monitors)
     {
         Settings = settings;
+        Profiles = profiles;
+        profiles.DeleteRequested += (_, item) => Ask(
+            () => Localizer.Instance.Format("Profiles.DeleteTitle", item.Name),
+            () => Localizer.Instance["Profiles.DeleteBody"],
+            () => Localizer.Instance["Profiles.Delete"],
+            () => profiles.Delete(item.Id));
         monitors.Items.CollectionChanged += (_, _) => KeepSelection();
         KeepSelection();
     }
 
     public SettingsViewModel Settings { get; }
 
-    /// <summary>A <see cref="MonitorViewModel"/> or the <see cref="SettingsViewModel"/>.</summary>
+    public ProfilesViewModel Profiles { get; }
+
+    /// <summary>A <see cref="MonitorViewModel"/>, <see cref="Profiles"/> or <see cref="Settings"/>.</summary>
     public object? Page
     {
         get => _page;
@@ -117,10 +169,17 @@ internal sealed class MainViewModel : ShellViewModel
 
             CancelConfirmation();
             _pageKey = (value as MonitorViewModel)?.Managed.Key;
+            if (ReferenceEquals(value, Settings))
+            {
+                Settings.RefreshStartup();
+            }
+
             if (SetProperty(ref _page, value))
             {
                 OnPropertyChanged(nameof(SelectedMonitor));
                 OnPropertyChanged(nameof(IsSettings));
+                OnPropertyChanged(nameof(IsProfiles));
+                OnPropertyChanged(nameof(IsMonitorPage));
             }
         }
     }
@@ -133,12 +192,18 @@ internal sealed class MainViewModel : ShellViewModel
 
     public bool IsSettings => Page is SettingsViewModel;
 
+    public bool IsProfiles => Page is ProfilesViewModel;
+
+    public bool IsMonitorPage => !IsSettings && !IsProfiles;
+
     public void ShowSettings() => Page = Settings;
+
+    public void ShowProfiles() => Page = Profiles;
 
     private void KeepSelection()
     {
         // A rescan rebuilds the list in steps; wait until it has items again.
-        if (IsSettings)
+        if (!IsMonitorPage)
         {
             return;
         }

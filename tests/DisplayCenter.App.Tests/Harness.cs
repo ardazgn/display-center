@@ -1,5 +1,7 @@
 using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
+using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
 using DisplayCenter.Core.Timing;
@@ -56,6 +58,65 @@ internal sealed class FakeClipboard : IClipboard
     }
 }
 
+internal sealed class FakeRegistrar : IHotkeyRegistrar
+{
+    public event Action<int>? Pressed;
+
+    /// <summary>Combinations "another program" has.</summary>
+    public HashSet<string> Taken { get; } = [];
+
+    public Dictionary<int, (string Gesture, bool Repeats)> Registered { get; } = [];
+
+    public bool Register(int id, HotkeyGesture gesture, bool repeats)
+    {
+        if (Taken.Contains(gesture.ToString()))
+        {
+            return false;
+        }
+
+        Registered.Add(id, (gesture.ToString(), repeats));
+        return true;
+    }
+
+    public void Unregister(int id) => Assert.True(Registered.Remove(id));
+
+    public void Press(string gesture) =>
+        Pressed?.Invoke(Registered.Single(r => r.Value.Gesture == gesture).Key);
+}
+
+internal sealed class FakeLayouts : IKeyboardLayouts
+{
+    /// <summary>Virtual keys that type something with AltGr.</summary>
+    public HashSet<int> AltGr { get; } = ['Q'];
+
+    public bool ProducesAltGrCharacter(int virtualKey, bool shift) => AltGr.Contains(virtualKey);
+}
+
+internal sealed class FakeRunRegistry : IRunRegistry
+{
+    public string? Command { get; set; }
+
+    public byte[]? Approval { get; set; }
+
+    public int Changes { get; private set; }
+
+    public string? GetCommand() => Command;
+
+    public void SetCommand(string command)
+    {
+        Command = command;
+        Changes++;
+    }
+
+    public void DeleteCommand()
+    {
+        Command = null;
+        Changes++;
+    }
+
+    public byte[]? GetApproval() => Approval;
+}
+
 /// <summary>The view models over simulated monitors, without any window.</summary>
 internal sealed class Harness : IDisposable
 {
@@ -82,10 +143,32 @@ internal sealed class Harness : IDisposable
             },
             Log.None);
         Context = new ViewModelContext(Service, Settings, ui ?? Ui, new FakeProbe(), Clipboard, Log.None);
-        Monitors = new MonitorsViewModel(Context);
-        Flyout = new FlyoutViewModel(Monitors);
-        Main = new MainViewModel(Monitors, new SettingsViewModel(Context));
+        Profiles = new ProfileService(
+            new ProfileStore(Path.Combine(_directory, "profiles.json")),
+            Service,
+            ui ?? Ui,
+            Log.None,
+            new ProfileApplierOptions { Clock = new InstantClock() });
+        Hotkeys = new HotkeyService(Registrar, Layouts, Settings, Log.None);
+        Model = new AppModel(Context, Profiles, Hotkeys, new StartupService(RunRegistry, ExePath, Log.None));
+        Monitors = Model.Monitors;
+        Flyout = Model.Flyout;
+        Main = Model.Main;
     }
+
+    public const string ExePath = @"C:\Apps\Display Center\DisplayCenter.exe";
+
+    public AppModel Model { get; }
+
+    public ProfileService Profiles { get; }
+
+    public HotkeyService Hotkeys { get; }
+
+    public FakeRegistrar Registrar { get; } = new();
+
+    public FakeLayouts Layouts { get; } = new();
+
+    public FakeRunRegistry RunRegistry { get; } = new();
 
     public QueueDispatcher Ui { get; } = new();
 
@@ -144,6 +227,7 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
+        Hotkeys.Dispose();
         Service.Dispose();
         Settings.Dispose();
         if (Directory.Exists(_directory))

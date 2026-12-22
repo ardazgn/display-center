@@ -17,7 +17,7 @@
                     <Button x:Name="CancelButton" MinWidth="88" Content="{l:Loc Common.Cancel}"
                             Command="{Binding CancelCommand}" />
                     <Button Style="{StaticResource AccentButton}" MinWidth="88" Margin="8,0,0,0"
-                            Content="{l:Loc Input.ConfirmAction}" Command="{Binding ConfirmCommand}" />
+                            Content="{Binding Action}" Command="{Binding ConfirmCommand}" />
                 </WrapPanel>
             </StackPanel>
         </Border>

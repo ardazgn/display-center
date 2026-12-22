@@ -12,6 +12,9 @@ using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App.Snapshot;
@@ -73,9 +76,16 @@ internal static class Snapshotter
             demo, ui, null, () => MonitorService.SessionOptions(settings.Current.ShowExperimental, log), log);
         var probe = new FixedProbe();
         var context = new ViewModelContext(monitors, settings, ui, probe, new NoClipboard(), log);
-        var all = new MonitorsViewModel(context);
-        var flyout = new FlyoutViewModel(all);
-        var main = new MainViewModel(all, new SettingsViewModel(context));
+        var store = new ProfileStore(Path.Combine(state, "profiles.json"));
+        var profiles = new ProfileService(store, monitors, ui, log);
+        var registrar = new FixedRegistrar();
+        using var hotkeys = new HotkeyService(registrar, new FixedLayouts(), settings, log);
+        var startup = new StartupService(new MemoryRunRegistry(), @"C:\Apps\DisplayCenter.exe", log);
+        var model = new AppModel(context, profiles, hotkeys, startup);
+        var all = model.Monitors;
+        var flyout = model.Flyout;
+        var main = model.Main;
+        hotkeys.Start();
 
         var flyoutView = new FlyoutView { DataContext = flyout };
         var mainView = new MainView { DataContext = main, Width = MainWidth, Height = MainHeight };
@@ -173,6 +183,8 @@ internal static class Snapshotter
         all.CheckForConflicts();
         all.SetLinkedFromUser(false);
 
+        await RenderProfilesAsync();
+
         // Failed and locked states.
         demo.Vg27.IgnoreWrites(Vcp.Brightness);
         demo.Vg27.Lock(Vcp.Contrast);
@@ -208,6 +220,117 @@ internal static class Snapshotter
         }
 
         return $"writes after opening every page: {writes.ToString(CultureInfo.InvariantCulture)}";
+
+        async Task RenderProfilesAsync()
+        {
+            var text = Localizer.Instance;
+            var vm = model.Profiles;
+            bool turkish = text.Culture.TwoLetterISOLanguageName == "tr";
+
+            await Page("profiles-empty", vm);
+            await Shot("flyout-no-profiles", flyoutView);
+
+            await vm.NewAsync();
+            vm.Editor!.Name = turkish ? "Gece" : "Night";
+            var edited = vm.Editor.Monitors[0];
+            edited.Settings.First(s => s.FeatureId == FeatureCatalog.Ids.RedGain).SetIncludedFromUser(true);
+            await Page("profiles-editor", vm);
+            edited.Settings.First(s => s.FeatureId == FeatureCatalog.Ids.RedGain).SetIncludedFromUser(false);
+            edited.Settings.First(s => s.FeatureId == FeatureCatalog.Ids.ColorPreset)
+                .PickFromUser(edited.Settings.First(s => s.FeatureId == FeatureCatalog.Ids.ColorPreset).Options
+                    .First(o => o.Value == 0x05));
+            vm.Editor.SaveCommand.Execute(null);
+
+            profiles.Add(new Profile
+            {
+                Id = "game",
+                Name = turkish ? "Oyun ve film izleme" : "Games and films",
+                Monitors =
+                [
+                    new MonitorProfile(Monitor("AUS27EA").Managed.Id, "ASUS VG27VQM", new Dictionary<string, uint>
+                    {
+                        [FeatureCatalog.Ids.Brightness] = 80,
+                        [FeatureCatalog.Ids.Contrast] = 75,
+                        [FeatureCatalog.Ids.Sharpness] = 50,
+                    }),
+                    new MonitorProfile(Monitor("AUS2420").Managed.Id, "ASUS VG24V", new Dictionary<string, uint>
+                    {
+                        [FeatureCatalog.Ids.Brightness] = 70,
+                        [FeatureCatalog.Ids.Contrast] = 60,
+                    }),
+                ],
+            });
+            profiles.Add(new Profile
+            {
+                Id = "desk",
+                Name = turkish ? "Ofisteki masa" : "Office desk",
+                Monitors =
+                [
+                    new MonitorProfile(new MonitorId("DEL1234", "x"), "DELL U2723QE", new Dictionary<string, uint>
+                    {
+                        [FeatureCatalog.Ids.Brightness] = 45,
+                        [FeatureCatalog.Ids.Contrast] = 70,
+                    }),
+                ],
+            });
+
+            var night = vm.Items[0];
+            night.Shortcut.Record(new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt, 0x79));
+            vm.Items[1].Shortcut.Record(new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt, 'Q'));
+            await SettleAsync();
+            await Page("profiles-list", vm);
+            await Shot("flyout-profiles", flyoutView);
+            vm.Items[1].Shortcut.Clear();
+
+            await vm.EditAsync("desk");
+            await Page("profiles-editor-absent", vm);
+            vm.CloseEditor();
+
+            // Choosing a page withdraws an open question, so the page comes first.
+            main.Page = vm;
+            vm.Items[0].DeleteCommand.Execute(null);
+            await SettleAsync();
+            await Shot("profiles-delete", mainView);
+            main.CancelConfirmation();
+
+            // A profile that does not stick.
+            demo.Vg24.IgnoreWrites(Vcp.Contrast);
+            await vm.ApplyAsync("game");
+            await SettleAsync();
+            await Page("profiles-failure", vm);
+            await Shot("flyout-failure", flyoutView);
+            await vm.ApplyAsync(night.Id);
+            await SettleAsync();
+
+            // Shortcuts: a rejected combination, a conflict and one another program holds.
+            registrar.Taken = "Ctrl+Alt+PageUp";
+            hotkeys.Revalidate();
+            model.Shortcuts.RowFor(HotkeyAction.NextProfile)
+                .Record(new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt, 'Q'));
+            model.Shortcuts.RowFor(HotkeyAction.BrightnessDown)
+                .Record(new HotkeyGesture(HotkeyModifiers.Control | HotkeyModifiers.Alt, 'D'));
+            await Page("main-settings-shortcuts", main.Settings);
+
+            var hud = new HudView();
+            using var hudHost = new Host(hud);
+            hud.DataContext = new HudViewModel(
+                text["Feature.brightness"], [new HudLine("ASUS VG27VQM", 60), new HudLine("ASUS VG24V", 35)]);
+            await Shot("hud-brightness", hud);
+            hud.DataContext = new HudViewModel(night.Name, []);
+            await Shot("hud-profile", hud);
+            hud.DataContext = new HudViewModel(vm.Items[1].Name, [], text["Hud.ProfileIncomplete"]);
+            await Shot("hud-profile-incomplete", hud);
+
+            var input = Monitor("AUS27EA").Input!;
+            model.Prompt.Choose(input, input.Options.First(o => o.Value == 0x11));
+            var question = new ConfirmView { DataContext = model.Prompt.Confirmation, Width = 432 };
+            question.Resources["ScrimBrush"] = Brushes.Transparent;
+            var frame = new Border { Child = question };
+            frame.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+            using var questionHost = new Host(frame);
+            await Shot("prompt-input", frame);
+            model.Prompt.CancelConfirmation();
+        }
     }
 
     private static async Task SettleAsync()
@@ -286,6 +409,42 @@ internal static class Snapshotter
         public bool Running { get; set; }
 
         public bool IsConflictingToolRunning() => Running;
+    }
+
+    private sealed class FixedRegistrar : IHotkeyRegistrar
+    {
+        public event Action<int>? Pressed
+        {
+            add { }
+            remove { }
+        }
+
+        public string? Taken { get; set; }
+
+        public bool Register(int id, HotkeyGesture gesture, bool repeats) => gesture.ToString() != Taken;
+
+        public void Unregister(int id)
+        {
+        }
+    }
+
+    /// <summary>The same everywhere: on this "keyboard" AltGr+Q types a character.</summary>
+    private sealed class FixedLayouts : IKeyboardLayouts
+    {
+        public bool ProducesAltGrCharacter(int virtualKey, bool shift) => virtualKey == 'Q';
+    }
+
+    private sealed class MemoryRunRegistry : IRunRegistry
+    {
+        private string? _command;
+
+        public string? GetCommand() => _command;
+
+        public void SetCommand(string command) => _command = command;
+
+        public void DeleteCommand() => _command = null;
+
+        public byte[]? GetApproval() => null;
     }
 
     private sealed class NoClipboard : IClipboard

@@ -40,6 +40,8 @@
                             <c:UserSlider Grid.Column="1" IsEnabled="{Binding Brightness.IsEnabled, Mode=OneWay}"
                                           Maximum="{Binding Brightness.SliderMaximum, Mode=OneWay, FallbackValue=100}"
                                           Model="{Binding Brightness.SliderValue, Mode=OneWay, FallbackValue=0}"
+                                          Minimum="{Binding Brightness.SliderMinimum, Mode=OneWay, FallbackValue=0}"
+                                          Ticks="{Binding Brightness.Ticks, Mode=OneWay}"
                                           LargeChange="{Binding Brightness.Step, Mode=OneWay, FallbackValue=10}"
                                           UserChanged="OnSliderChanged"
                                           AutomationProperties.Name="{Binding Brightness.AccessibleName}" />
@@ -95,6 +97,60 @@
                         </StackPanel>
                     </Button>
                 </DockPanel>
+            </Border>
+
+            <!-- Profiles stay in reach however long the list of monitors is. -->
+            <Border DockPanel.Dock="Bottom" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}"
+                    Padding="16,10,8,2" Visibility="{Binding Profiles.HasItems, Converter={StaticResource Visible}}">
+                <ScrollViewer MaxHeight="152" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding Profiles.Items}" Focusable="False"
+                                      AutomationProperties.Name="{l:Loc Nav.Profiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Chip}" Command="{Binding ApplyCommand}"
+                                            AutomationProperties.Name="{Binding AccessibleName}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock FontSize="12" Margin="0,0,6,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                <Setter Property="Text" Value="&#xE73E;" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsApplying}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                <Setter Property="Text" Value="&#xE895;" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Name}" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding Profiles.ResultLines}" Focusable="False" Margin="0,0,8,6"
+                                      AutomationProperties.LiveSetting="Polite"
+                                      Visibility="{Binding Profiles.HasResult, Converter={StaticResource Visible}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Style="{StaticResource MutedText}" Foreground="{DynamicResource ErrorBrush}"
+                                               Text="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
             </Border>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">

@@ -7,6 +7,8 @@ internal sealed record AppPaths(string Root)
 {
     public string Settings => Path.Combine(Root, "settings.json");
 
+    public string Profiles => Path.Combine(Root, "profiles.json");
+
     public string Capabilities => Path.Combine(Root, "caps");
 
     public string Log => Path.Combine(Root, "log.txt");

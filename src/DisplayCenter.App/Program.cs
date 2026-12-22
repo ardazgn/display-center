@@ -1,4 +1,5 @@
 using System.Windows;
+using DisplayCenter.App.Interop;
 using DisplayCenter.App.Services;
 using DisplayCenter.App.Snapshot;
 
@@ -40,12 +41,21 @@ internal static class Program
                 return Snapshotter.Run(application, args[snapshot + 1], log);
             }
 
+            using var instance = new SingleInstance(SingleInstance.NameFor(demo));
+            if (!instance.IsFirst)
+            {
+                NativeMethods.AllowAnyForeground();
+                instance.Signal(args.Contains("--show") ? InstanceRequest.ShowWindow : InstanceRequest.ShowPanel);
+                return 0;
+            }
+
             log.Info(demo ? "Started in demo mode." : "Started.");
             IMonitorSource source = demo ? new DemoMonitors() : new HardwareMonitorSource();
-            using var host = new AppHost(application, paths, source, log);
+            using var host = new AppHost(application, paths, source, demo, log);
             application.Startup += (_, _) =>
             {
                 host.Start(args.Contains("--show"));
+                instance.Listen(host.OnSecondStart);
                 if (demo && args.Contains("--flyout"))
                 {
                     host.ShowFlyout();

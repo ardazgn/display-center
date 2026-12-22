@@ -165,4 +165,75 @@
   <data name="A11y.Percent" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Settings.LanguageEn" xml:space="preserve"><value>English</value></data>
   <data name="Settings.LanguageTr" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Nav.Profiles" xml:space="preserve"><value>Profiller</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>Kaydet</value></data>
+  <data name="Profiles.New" xml:space="preserve"><value>Yeni profil</value></data>
+  <data name="Profiles.NewFromCurrent" xml:space="preserve"><value>Şu anki ayarlardan profil oluştur</value></data>
+  <data name="Profiles.EmptyTitle" xml:space="preserve"><value>Henüz profil yok</value></data>
+  <data name="Profiles.EmptyBody" xml:space="preserve"><value>Profil, adı olan bir monitör ayarı grubudur; örneğin gece veya oyun için parlaklık ve renk sıcaklığı. Buradan, tepsiden ya da bir kısayolla uygulayabilirsin.</value></data>
+  <data name="Profiles.DefaultName" xml:space="preserve"><value>Profil {0}</value></data>
+  <data name="Profiles.NewTitle" xml:space="preserve"><value>Yeni profil</value></data>
+  <data name="Profiles.EditTitle" xml:space="preserve"><value>Profili düzenle</value></data>
+  <data name="Profiles.EditHelp" xml:space="preserve"><value>Profil uygulanınca yalnızca işaretli ayarlar değişir. Burada yaptığın düzenleme monitörlerde hiçbir şeyi değiştirmez.</value></data>
+  <data name="Profiles.Name" xml:space="preserve"><value>Ad</value></data>
+  <data name="Profiles.Reading" xml:space="preserve"><value>Ayarlar okunuyor…</value></data>
+  <data name="Profiles.NameMissing" xml:space="preserve"><value>Profile bir ad ver.</value></data>
+  <data name="Profiles.NameTaken" xml:space="preserve"><value>Bu adda başka bir profil var.</value></data>
+  <data name="Profiles.NothingChosen" xml:space="preserve"><value>En az bir ayar işaretle.</value></data>
+  <data name="Profiles.SaveFailed" xml:space="preserve"><value>Profil dosyasına yazılamadı.</value></data>
+  <data name="Profiles.Recovered" xml:space="preserve"><value>Profil dosyasının bir kısmı okunamadı. Bir kopyası yanında saklandı (.bak).</value></data>
+  <data name="Profiles.Unreadable" xml:space="preserve"><value>Profil dosyası şu anda açılamıyor, bu yüzden dokunulmadı.</value></data>
+  <data name="Profiles.Apply" xml:space="preserve"><value>Uygula</value></data>
+  <data name="Profiles.Applying" xml:space="preserve"><value>Uygulanıyor…</value></data>
+  <data name="Profiles.Active" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Profiles.Edit" xml:space="preserve"><value>Düzenle</value></data>
+  <data name="Profiles.Delete" xml:space="preserve"><value>Sil</value></data>
+  <data name="Profiles.MoveUp" xml:space="preserve"><value>Yukarı taşı</value></data>
+  <data name="Profiles.MoveDown" xml:space="preserve"><value>Aşağı taşı</value></data>
+  <data name="Profiles.ApplyNamed" xml:space="preserve"><value>{0} profilini uygula</value></data>
+  <data name="Profiles.EditNamed" xml:space="preserve"><value>{0} profilini düzenle</value></data>
+  <data name="Profiles.DeleteNamed" xml:space="preserve"><value>{0} profilini sil</value></data>
+  <data name="Profiles.MoveUpNamed" xml:space="preserve"><value>{0} profilini yukarı taşı</value></data>
+  <data name="Profiles.MoveDownNamed" xml:space="preserve"><value>{0} profilini aşağı taşı</value></data>
+  <data name="Profiles.DeleteTitle" xml:space="preserve"><value>{0} profili silinsin mi?</value></data>
+  <data name="Profiles.DeleteBody" xml:space="preserve"><value>Profil ve kısayolu kaldırılır. Monitörler olduğu gibi kalır.</value></data>
+  <data name="Profiles.NotConnected" xml:space="preserve"><value>Bağlı değil: kayıtlı haliyle duruyor</value></data>
+  <data name="Profiles.NotConnectedName" xml:space="preserve"><value>{0} (bağlı değil)</value></data>
+  <data name="Profiles.GainsHint" xml:space="preserve"><value>RGB kazançları yalnızca kullanıcı renk ayarında etkili olur; bu yüzden renk sıcaklığı da profile eklenip kullanıcı ayarına getirilir.</value></data>
+  <data name="Profiles.GainsWarning" xml:space="preserve"><value>Renk sıcaklığı dahil edilip kullanıcı ayarına getirilmezse monitör RGB kazançlarını yok sayabilir.</value></data>
+  <data name="Profiles.Failed" xml:space="preserve"><value>{1}: {0} ayarlanamadı.</value></data>
+  <data name="Profiles.Locked" xml:space="preserve"><value>{1}: {0} şu anki görüntü modunda kilitli.</value></data>
+  <data name="Profiles.NotSupported" xml:space="preserve"><value>{1}: {0} için bu değer sunulmuyor.</value></data>
+  <data name="Profiles.Unverified" xml:space="preserve"><value>{1}: {0} için deneysel özelliklerin açık olması gerekiyor.</value></data>
+  <data name="Profiles.Skipped" xml:space="preserve"><value>{1}: görüntü modu ayarlanamadığı için {0} değiştirilmedi.</value></data>
+  <data name="Profiles.NoneConnected" xml:space="preserve"><value>Bu profildeki monitörlerin hiçbiri bağlı değil.</value></data>
+  <data name="Shortcuts.Title" xml:space="preserve"><value>Kısayollar</value></data>
+  <data name="Shortcuts.Label" xml:space="preserve"><value>Kısayol</value></data>
+  <data name="Shortcuts.Help" xml:space="preserve"><value>Bir kutuya tıklayıp tuşlara bas. Esc olduğu gibi bırakır, Backspace kısayolu kaldırır.</value></data>
+  <data name="Shortcuts.None" xml:space="preserve"><value>Yok</value></data>
+  <data name="Shortcuts.Press" xml:space="preserve"><value>Tuşlara bas…</value></data>
+  <data name="Shortcuts.For" xml:space="preserve"><value>{0} kısayolu</value></data>
+  <data name="Shortcuts.TogglePanel" xml:space="preserve"><value>Hızlı paneli aç veya kapat</value></data>
+  <data name="Shortcuts.BrightnessUp" xml:space="preserve"><value>Parlaklığı artır</value></data>
+  <data name="Shortcuts.BrightnessDown" xml:space="preserve"><value>Parlaklığı azalt</value></data>
+  <data name="Shortcuts.NextProfile" xml:space="preserve"><value>Sonraki profil</value></data>
+  <data name="Shortcuts.Apply" xml:space="preserve"><value>{0} profilini uygula</value></data>
+  <data name="Shortcuts.Input" xml:space="preserve"><value>{0}: {1} girişine geç</value></data>
+  <data name="Shortcuts.NoModifier" xml:space="preserve"><value>Tuşla birlikte Ctrl veya Alt tuşunu basılı tut.</value></data>
+  <data name="Shortcuts.ShiftOnly" xml:space="preserve"><value>Yalnız Shift, bu tuşu yazı yazarken elinden alır. Ctrl veya Alt ekle.</value></data>
+  <data name="Shortcuts.Reserved" xml:space="preserve"><value>{0} birleşimini Windows kendisi kullanıyor. Başka bir birleşim seç.</value></data>
+  <data name="Shortcuts.TypesCharacter" xml:space="preserve"><value>{0} klavyende bir karakter yazıyor (Ctrl+Alt, AltGr ile aynıdır), bu yüzden kısayol olamaz. Başka bir tuş seç.</value></data>
+  <data name="Shortcuts.Conflict" xml:space="preserve"><value>{0} zaten “{1}” için kullanılıyor.</value></data>
+  <data name="Shortcuts.InvalidKey" xml:space="preserve"><value>Bu tuş kullanılamaz. Ctrl veya Alt ile birlikte başka bir tuşa bas.</value></data>
+  <data name="Shortcuts.Taken" xml:space="preserve"><value>Bu birleşimi başka bir program kullanıyor, bu yüzden burada çalışmıyor.</value></data>
+  <data name="Shortcuts.Blocked" xml:space="preserve"><value>{0} kapalı: klavye düzenlerinden biri bu birleşimle karakter yazıyor.</value></data>
+  <data name="Settings.Startup" xml:space="preserve"><value>Windows ile başlat</value></data>
+  <data name="Settings.StartupDisabledByWindows" xml:space="preserve"><value>Windows'ta kapatılmış. Kullanmak için Görev Yöneticisi'ndeki Başlangıç uygulamaları bölümünden Display Center'ı etkinleştir.</value></data>
+  <data name="Settings.StartupUnavailable" xml:space="preserve"><value>Deneme (demo) modunda kullanılamaz.</value></data>
+  <data name="Settings.Hud" xml:space="preserve"><value>Kısayolları ekranda onayla</value></data>
+  <data name="Settings.HudHelp" xml:space="preserve"><value>Yeni parlaklığı veya profil adını ekranın altında kısa süre gösterir.</value></data>
+  <data name="Hud.NoBrightness" xml:space="preserve"><value>Parlaklığı değiştirilebilen monitör yok.</value></data>
+  <data name="Hud.NoProfile" xml:space="preserve"><value>Uygulanacak profil yok.</value></data>
+  <data name="Hud.ProfileIncomplete" xml:space="preserve"><value>Bazı ayarlar uygulanamadı.</value></data>
+  <data name="Hud.InputUnavailable" xml:space="preserve"><value>Bu girişe şu anda geçilemiyor.</value></data>
 </root>

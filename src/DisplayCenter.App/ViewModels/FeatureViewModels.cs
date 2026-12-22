@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DisplayCenter.App.Localization;
 using DisplayCenter.App.Services;
@@ -137,6 +138,9 @@ internal abstract class FeatureViewModel : ObservableObject
 
 internal sealed class RangeFeatureViewModel : FeatureViewModel
 {
+    /// <summary>Frozen, like every list of ticks: view models are not tied to one thread.</summary>
+    private static readonly DoubleCollection NoTicks = Frozen([]);
+
     private uint? _value;
 
     public RangeFeatureViewModel(ViewModelContext context, MonitorViewModel monitor, FeatureValue value)
@@ -153,6 +157,12 @@ internal sealed class RangeFeatureViewModel : FeatureViewModel
     public double SliderValue => Math.Min(_value ?? 0, Maximum);
 
     public double SliderMaximum => Maximum;
+
+    /// <summary>Above 0 only for a monitor that lists the values it takes and starts them higher.</summary>
+    public double SliderMinimum => Snapshot.AllowedValues is { Count: > 0 } allowed ? allowed[0] : 0;
+
+    /// <summary>The values the slider stops at; empty for every whole number.</summary>
+    public DoubleCollection Ticks { get; private set; } = NoTicks;
 
     /// <summary>How far a wheel notch or Page Up / Page Down moves.</summary>
     public double Step => Id == FeatureCatalog.Ids.Brightness ? BrightnessStep : 5;
@@ -178,7 +188,7 @@ internal sealed class RangeFeatureViewModel : FeatureViewModel
             return;
         }
 
-        uint requested = (uint)Math.Clamp(Math.Round(value), 0, Maximum);
+        uint requested = Snapshot.Coerce((uint)Math.Clamp(Math.Round(value), 0, Maximum));
         if (requested == (uint)SliderValue)
         {
             return;
@@ -190,7 +200,22 @@ internal sealed class RangeFeatureViewModel : FeatureViewModel
         Write(requested);
     }
 
-    protected override void Apply(FeatureValue value) => _value = value.Value;
+    protected override void Apply(FeatureValue value)
+    {
+        _value = value.Value;
+        var ticks = value.AllowedValues.Select(v => (double)v).ToList();
+        if (!ticks.SequenceEqual(Ticks ?? NoTicks))
+        {
+            Ticks = Frozen(ticks);
+        }
+    }
+
+    private static DoubleCollection Frozen(IEnumerable<double> values)
+    {
+        var ticks = new DoubleCollection(values);
+        ticks.Freeze();
+        return ticks;
+    }
 }
 
 internal sealed class OptionItem : ObservableObject

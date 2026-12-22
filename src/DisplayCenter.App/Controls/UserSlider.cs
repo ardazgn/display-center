@@ -58,7 +58,13 @@ public class UserSlider : Slider
     {
         if (IsEnabled)
         {
-            AsUser(() => SetCurrentValue(ValueProperty, Math.Clamp(Math.Round(value), Minimum, Maximum)));
+            double wanted = Math.Clamp(Math.Round(value), Minimum, Maximum);
+            if (Ticks is { Count: > 0 } ticks)
+            {
+                wanted = ticks.MinBy(t => Math.Abs(t - wanted));
+            }
+
+            AsUser(() => SetCurrentValue(ValueProperty, wanted));
         }
     }
 
@@ -118,8 +124,20 @@ public class UserSlider : Slider
             return;
         }
 
-        SetByUser(Value + (Math.Sign(e.Delta) * LargeChange));
+        SetByUser(Notch(Math.Sign(e.Delta)));
         e.Handled = true;
+    }
+
+    /// <summary>One wheel notch from here: the large change, or the next listed value.</summary>
+    private double Notch(int direction)
+    {
+        if (Ticks is not { Count: > 0 } ticks)
+        {
+            return Value + (direction * LargeChange);
+        }
+
+        var beyond = ticks.Where(t => direction > 0 ? t > Value : t < Value);
+        return beyond.Any() ? direction > 0 ? beyond.Min() : beyond.Max() : Value;
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new UserSliderPeer(this);

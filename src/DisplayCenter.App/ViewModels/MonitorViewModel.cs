@@ -58,16 +58,7 @@ internal sealed class MonitorViewModel : ObservableObject
 
     public ManagedMonitor Managed { get; }
 
-    public string Name
-    {
-        get
-        {
-            string name = Managed.Info.FriendlyName.Length > 0 ? Managed.Info.FriendlyName : Managed.Id.Model;
-            return Managed.Id.IsAsus && !name.StartsWith("ASUS", StringComparison.OrdinalIgnoreCase)
-                ? "ASUS " + name
-                : name;
-        }
-    }
+    public string Name => Managed.DisplayName;
 
     private static Localizer Text => ViewModelContext.Text;
 

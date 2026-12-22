@@ -7,6 +7,8 @@ using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
 using DisplayCenter.App.Views;
 using DisplayCenter.Core.Capabilities;
+using DisplayCenter.Core.Hotkeys;
+using DisplayCenter.Core.Profiles;
 using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App;
@@ -15,22 +17,33 @@ namespace DisplayCenter.App;
 internal sealed class AppHost : IDisposable
 {
     private static readonly TimeSpan RefreshThrottle = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan LayoutCheck = TimeSpan.FromSeconds(5);
 
     private readonly Application _application;
     private readonly Log _log;
     private readonly SettingsService _settings;
     private readonly MonitorService _monitors;
     private readonly ThemeManager _theme;
-    private readonly MonitorsViewModel _monitorsViewModel;
+    private readonly ProfileService _profiles;
+    private readonly StartupService _startup;
+    private readonly AppModel _model;
+    private readonly AppPaths _paths;
     private readonly FlyoutToggle _toggle = new(() => Environment.TickCount64);
+    private SystemMessageWindow? _messages;
+    private HotkeyService? _hotkeys;
+    private RescanScheduler? _rescans;
+    private DispatcherTimer? _layoutTimer;
     private TrayIcon? _tray;
     private FlyoutWindow? _flyout;
     private MainWindow? _main;
+    private HudWindow? _hud;
+    private PromptWindow? _prompt;
     private long? _lastRefresh;
 
-    public AppHost(Application application, AppPaths paths, IMonitorSource source, Log log)
+    public AppHost(Application application, AppPaths paths, IMonitorSource source, bool demo, Log log)
     {
         _application = application;
+        _paths = paths;
         _log = log;
         _theme = new ThemeManager(application);
         _settings = new SettingsService(new SettingsStore(paths.Settings), log);
@@ -47,27 +60,33 @@ internal sealed class AppHost : IDisposable
             log);
         var context = new ViewModelContext(
             _monitors, _settings, ui, new ProcessProbe(), new WpfClipboard(), log);
-        _monitorsViewModel = new MonitorsViewModel(context);
-        Flyout = new FlyoutViewModel(_monitorsViewModel);
-        Main = new MainViewModel(_monitorsViewModel, new SettingsViewModel(context));
+        _profiles = new ProfileService(new ProfileStore(paths.Profiles), _monitors, ui, log);
+
+        // Demo mode must leave the real "Start with Windows" entry alone.
+        _startup = new StartupService(demo ? null : new WindowsRunRegistry(), Environment.ProcessPath, log);
+        _messages = new SystemMessageWindow();
+        _hotkeys = new HotkeyService(_messages, new WindowsKeyboardLayouts(), _settings, log);
+        _model = new AppModel(context, _profiles, _hotkeys, _startup);
         _settings.Changed += OnSettingsChanged;
     }
-
-    public FlyoutViewModel Flyout { get; }
-
-    public MainViewModel Main { get; }
 
     public void Start(bool showWindow)
     {
         _application.DispatcherUnhandledException += OnUnhandled;
-        _tray = new TrayIcon(_theme);
+        _tray = new TrayIcon(_theme, TrayProfiles);
         _tray.Pressed += (_, _) => _toggle.Pressed(_flyout?.IsVisible == true);
         _tray.Clicked += (_, _) => OnTrayClicked();
         _tray.OpenRequested += (_, _) => ShowMain();
-        _tray.RescanRequested += (_, _) => _monitorsViewModel.RescanCommand.Execute(null);
+        _tray.RescanRequested += (_, _) => _model.Monitors.RescanCommand.Execute(null);
         _tray.ExitRequested += (_, _) => _application.Shutdown();
+        _tray.ProfileRequested += (_, id) => _ = _model.Profiles.ApplyAsync(id);
 
-        _monitorsViewModel.CheckForConflicts();
+        _startup.Repair();
+        StartHotkeys();
+        StartRescans();
+        _profiles.Applied += OnProfileApplied;
+
+        _model.Monitors.CheckForConflicts();
         _ = _monitors.RescanAsync();
         _lastRefresh = Environment.TickCount64;
         if (showWindow)
@@ -78,6 +97,10 @@ internal sealed class AppHost : IDisposable
 
     public void Dispose()
     {
+        _layoutTimer?.Stop();
+        _rescans?.Dispose();
+        _hotkeys?.Dispose();
+        _messages?.Dispose();
         _tray?.Dispose();
         _settings.Dispose();
         _monitors.Dispose();
@@ -85,12 +108,94 @@ internal sealed class AppHost : IDisposable
         _log.Info("Exited.");
     }
 
-    /// <summary>Opens the panel without a tray click (demo mode aid).</summary>
-    public void ShowFlyout() => _application.Dispatcher.BeginInvoke(() =>
+    /// <summary>A second start of the program asks this one to show itself.</summary>
+    public void OnSecondStart(InstanceRequest request) => _application.Dispatcher.BeginInvoke(() =>
     {
-        _toggle.Pressed(isOpen: false);
-        OnTrayClicked();
+        if (request == InstanceRequest.ShowWindow)
+        {
+            ShowMain();
+        }
+        else
+        {
+            ShowFlyoutPanel();
+        }
     });
+
+    /// <summary>Opens the panel without a tray click (demo mode aid).</summary>
+    public void ShowFlyout() => _application.Dispatcher.BeginInvoke(ShowFlyoutPanel);
+
+    private void StartHotkeys()
+    {
+        var hud = new LazyHud(() => _hud ??= new HudWindow());
+        var router = new HotkeyRouter(
+            _model.Monitors, _model.Profiles, _profiles, _settings, _model.Prompt, hud, ToggleFlyout);
+        _model.Prompt.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellViewModel.IsConfirming) && _model.Prompt.IsConfirming)
+            {
+                if (_prompt is null)
+                {
+                    _prompt = new PromptWindow(_model.Prompt, _theme);
+                    _prompt.Closed += (_, _) => _prompt = null;
+                }
+
+                _prompt.Ask();
+            }
+        };
+        _hotkeys!.Triggered += (_, action) => _ = router.RunAsync(action);
+        _hotkeys.Start();
+
+        // Nothing announces an added keyboard layout to a window without the focus, so look now and then.
+        string layouts = WindowsKeyboardLayouts.Signature();
+        _layoutTimer = new DispatcherTimer { Interval = LayoutCheck };
+        _layoutTimer.Tick += (_, _) =>
+        {
+            string now = WindowsKeyboardLayouts.Signature();
+            if (now != layouts)
+            {
+                layouts = now;
+                _hotkeys.Revalidate();
+            }
+        };
+        _layoutTimer.Start();
+    }
+
+    private void StartRescans()
+    {
+        _rescans = new RescanScheduler(
+            keepTrying => _application.Dispatcher.InvokeAsync(
+                () => _monitors.RescanAsync(keepTrying: keepTrying)).Task.Unwrap(),
+            _log);
+        _messages!.RescanNeeded += reason => _rescans.Notify(reason);
+    }
+
+    private List<TrayProfile> TrayProfiles()
+    {
+        string? active = _profiles.FindActive()?.Id;
+        return [.. _profiles.Profiles.Select(p => new TrayProfile(p.Id, p.Name, p.Id == active))];
+    }
+
+    /// <summary>With no window and no on-screen confirmation in sight, a failure is told from the tray.</summary>
+    private void OnProfileApplied(object? sender, ProfileReport report)
+    {
+        if (!report.Succeeded && _flyout?.IsVisible != true && _main?.IsVisible != true
+            && _hud?.IsVisible != true)
+        {
+            _tray?.Notify(string.Join('\n', _model.Profiles.ResultLines));
+        }
+    }
+
+    private void ToggleFlyout()
+    {
+        if (_flyout?.IsVisible == true)
+        {
+            _flyout.Dismiss();
+        }
+        else
+        {
+            ShowFlyoutPanel();
+        }
+    }
 
     private void OnTrayClicked()
     {
@@ -100,9 +205,14 @@ internal sealed class AppHost : IDisposable
             return;
         }
 
+        ShowFlyoutPanel();
+    }
+
+    private void ShowFlyoutPanel()
+    {
         if (_flyout is null)
         {
-            _flyout = new FlyoutWindow(Flyout, _theme);
+            _flyout = new FlyoutWindow(_model.Flyout, _theme);
             _flyout.Dismissed += (_, _) => _toggle.Closed();
             _flyout.OpenWindowRequested += (_, _) =>
             {
@@ -119,9 +229,13 @@ internal sealed class AppHost : IDisposable
     {
         if (_main is null)
         {
-            _main = new MainWindow(Main, _theme);
+            _main = new MainWindow(_model.Main, _theme);
             _main.Closed += (_, _) => _main = null;
-            _main.Activated += (_, _) => RefreshValues();
+            _main.Activated += (_, _) =>
+            {
+                RefreshValues();
+                _model.Settings.RefreshStartup();
+            };
         }
 
         _main.Show();
@@ -136,7 +250,7 @@ internal sealed class AppHost : IDisposable
     /// <summary>The monitor's own buttons may have changed something since the last look.</summary>
     private void RefreshValues()
     {
-        _monitorsViewModel.CheckForConflicts();
+        _model.Monitors.CheckForConflicts();
         if (_lastRefresh is { } last && Environment.TickCount64 - last < RefreshThrottle.TotalMilliseconds)
         {
             return;
@@ -157,6 +271,12 @@ internal sealed class AppHost : IDisposable
         _log.Error("Unhandled error", e.Exception);
         _tray?.Notify(Localizer.Instance["Error.Unexpected"]);
         e.Handled = true;
+    }
+
+    /// <summary>The window of the on-screen confirmation is made when it is first needed.</summary>
+    private sealed class LazyHud(Func<HudWindow> window) : IHud
+    {
+        public void Show(HudViewModel content) => window().Show(content);
     }
 
     private sealed class WpfClipboard : IClipboard

@@ -15,6 +15,12 @@ internal static partial class NativeMethods
     private const uint NoSize = 0x0001;
     private const uint NoZOrder = 0x0004;
     private const uint NoActivate = 0x0010;
+    private const uint NoMove = 0x0002;
+    private const nint TopMost = -1;
+    private const int ExtendedStyle = -20;
+    private const nint NoActivateStyle = 0x08000000;
+    private const nint TransparentStyle = 0x00000020;
+    private const nint ToolStyle = 0x00000080;
 
     public static void SetAttribute(nint window, int attribute, int value) =>
         _ = DwmSetWindowAttribute(window, attribute, ref value, sizeof(int));
@@ -37,7 +43,28 @@ internal static partial class NativeMethods
     public static void Move(nint window, int x, int y) =>
         _ = SetWindowPos(window, 0, x, y, 0, 0, NoSize | NoZOrder | NoActivate);
 
+    /// <summary>Above other windows again, without taking the focus.</summary>
+    public static void KeepOnTop(nint window) =>
+        _ = SetWindowPos(window, TopMost, 0, 0, 0, 0, NoSize | NoMove | NoActivate);
+
+    /// <summary>Clicks and focus pass through the window, and it stays out of Alt+Tab.</summary>
+    public static void MakeClickThrough(nint window) => _ = SetWindowLongPtr(
+        window, ExtendedStyle, GetWindowLongPtr(window, ExtendedStyle) | NoActivateStyle | TransparentStyle | ToolStyle);
+
+    /// <summary>Lets the process about to be asked bring its window to the front.</summary>
+    public static void AllowAnyForeground() => _ = AllowSetForegroundWindow(-1);
+
     public static void BringToFront(nint window) => _ = SetForegroundWindow(window);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW")]
+    private static partial nint GetWindowLongPtr(nint window, int index);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial nint SetWindowLongPtr(nint window, int index, nint value);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool AllowSetForegroundWindow(int processId);
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);

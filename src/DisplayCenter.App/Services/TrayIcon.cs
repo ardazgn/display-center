@@ -5,20 +5,30 @@ using Forms = System.Windows.Forms;
 
 namespace DisplayCenter.App.Services;
 
+/// <summary>A profile as the tray menu lists it.</summary>
+internal sealed record TrayProfile(string Id, string Name, bool IsActive);
+
 /// <summary>The icon in the notification area and its menu.</summary>
 internal sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
-    private readonly Forms.ContextMenuStrip _menu = new() { ShowImageMargin = false };
+    private readonly Forms.ContextMenuStrip _menu = new();
     private readonly Forms.ToolStripMenuItem _open = new();
     private readonly Forms.ToolStripMenuItem _rescan = new();
     private readonly Forms.ToolStripMenuItem _exit = new();
     private readonly ThemeManager _theme;
+    private readonly Forms.ToolStripSeparator _profilesEnd = new();
+    private readonly List<Forms.ToolStripMenuItem> _profileItems = [];
+    private readonly Func<IReadOnlyList<TrayProfile>> _profiles;
 
-    public TrayIcon(ThemeManager theme)
+    public TrayIcon(ThemeManager theme, Func<IReadOnlyList<TrayProfile>> profiles)
     {
         _theme = theme;
-        _menu.Items.AddRange([_open, _rescan, new Forms.ToolStripSeparator(), _exit]);
+        _profiles = profiles;
+        _menu.ShowImageMargin = false;
+        _menu.ShowCheckMargin = true;
+        _menu.Opening += (_, _) => ListProfiles();
+        _menu.Items.AddRange([_open, new Forms.ToolStripSeparator(), _profilesEnd, _rescan, _exit]);
         _open.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
         _rescan.Click += (_, _) => RescanRequested?.Invoke(this, EventArgs.Empty);
         _exit.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
@@ -54,6 +64,9 @@ internal sealed class TrayIcon : IDisposable
 
     public event EventHandler? ExitRequested;
 
+    /// <summary>A profile was chosen in the menu; the argument is its id.</summary>
+    public event EventHandler<string>? ProfileRequested;
+
     public void Notify(string message) =>
         _icon.ShowBalloonTip(5000, "Display Center", message, Forms.ToolTipIcon.Warning);
 
@@ -64,6 +77,33 @@ internal sealed class TrayIcon : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+    }
+
+    /// <summary>The profiles sit between their two separators, the one in use with a check mark.</summary>
+    private void ListProfiles()
+    {
+        foreach (var old in _profileItems)
+        {
+            _menu.Items.Remove(old);
+            old.Dispose();
+        }
+
+        _profileItems.Clear();
+        var profiles = _profiles();
+        _profilesEnd.Visible = profiles.Count > 0;
+        int at = _menu.Items.IndexOf(_profilesEnd);
+        foreach (var profile in profiles)
+        {
+            // "&" would mark an access key.
+            var item = new Forms.ToolStripMenuItem(profile.Name.Replace("&", "&&", StringComparison.Ordinal))
+            {
+                Checked = profile.IsActive,
+                ForeColor = _open.ForeColor,
+            };
+            item.Click += (_, _) => ProfileRequested?.Invoke(this, profile.Id);
+            _profileItems.Add(item);
+            _menu.Items.Insert(at++, item);
+        }
     }
 
     private static Icon LoadIcon()
@@ -90,11 +130,28 @@ internal sealed class TrayIcon : IDisposable
     private void Restyle()
     {
         bool dark = _theme.IsDark && !SystemParameters.HighContrast;
-        _menu.Renderer = dark ? new Forms.ToolStripProfessionalRenderer(new DarkColors()) : new Forms.ToolStripProfessionalRenderer();
+        _menu.Renderer = dark ? new DarkRenderer() : new Forms.ToolStripProfessionalRenderer();
         var text = dark ? Color.FromArgb(0xF4, 0xF1, 0xEA) : System.Drawing.SystemColors.ControlText;
         foreach (var item in new[] { _open, _rescan, _exit })
         {
             item.ForeColor = text;
+        }
+    }
+
+    /// <summary>The stock check mark is black on any background.</summary>
+    private sealed class DarkRenderer() : Forms.ToolStripProfessionalRenderer(new DarkColors())
+    {
+        protected override void OnRenderItemCheck(Forms.ToolStripItemImageRenderEventArgs e)
+        {
+            var box = e.ImageRectangle;
+            using var pen = new Pen(Color.FromArgb(0xFF, 0x5A, 0x2B), Math.Max(2f, box.Height / 8f));
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.DrawLines(pen, new[]
+            {
+                new PointF(box.Left + (box.Width * 0.2f), box.Top + (box.Height * 0.52f)),
+                new PointF(box.Left + (box.Width * 0.42f), box.Top + (box.Height * 0.74f)),
+                new PointF(box.Left + (box.Width * 0.82f), box.Top + (box.Height * 0.28f)),
+            });
         }
     }
 

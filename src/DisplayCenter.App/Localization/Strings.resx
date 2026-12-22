@@ -165,4 +165,75 @@
   <data name="A11y.Percent" xml:space="preserve"><value>{0} {1}</value></data>
   <data name="Settings.LanguageEn" xml:space="preserve"><value>English</value></data>
   <data name="Settings.LanguageTr" xml:space="preserve"><value>Türkçe</value></data>
+  <data name="Nav.Profiles" xml:space="preserve"><value>Profiles</value></data>
+  <data name="Common.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Profiles.New" xml:space="preserve"><value>New profile</value></data>
+  <data name="Profiles.NewFromCurrent" xml:space="preserve"><value>New profile from current settings</value></data>
+  <data name="Profiles.EmptyTitle" xml:space="preserve"><value>No profiles yet</value></data>
+  <data name="Profiles.EmptyBody" xml:space="preserve"><value>A profile is a named set of monitor settings, such as brightness and color temperature for night or for games. Apply it here, from the tray or with a shortcut.</value></data>
+  <data name="Profiles.DefaultName" xml:space="preserve"><value>Profile {0}</value></data>
+  <data name="Profiles.NewTitle" xml:space="preserve"><value>New profile</value></data>
+  <data name="Profiles.EditTitle" xml:space="preserve"><value>Edit profile</value></data>
+  <data name="Profiles.EditHelp" xml:space="preserve"><value>Only ticked settings are changed when the profile is applied. Editing here changes nothing on the monitors.</value></data>
+  <data name="Profiles.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Profiles.Reading" xml:space="preserve"><value>Reading settings…</value></data>
+  <data name="Profiles.NameMissing" xml:space="preserve"><value>Give the profile a name.</value></data>
+  <data name="Profiles.NameTaken" xml:space="preserve"><value>Another profile already has this name.</value></data>
+  <data name="Profiles.NothingChosen" xml:space="preserve"><value>Tick at least one setting.</value></data>
+  <data name="Profiles.SaveFailed" xml:space="preserve"><value>The profile file could not be written.</value></data>
+  <data name="Profiles.Recovered" xml:space="preserve"><value>Part of the profile file could not be read. A copy of it was kept next to it (.bak).</value></data>
+  <data name="Profiles.Unreadable" xml:space="preserve"><value>The profile file cannot be opened right now, so it is left untouched.</value></data>
+  <data name="Profiles.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Profiles.Applying" xml:space="preserve"><value>Applying…</value></data>
+  <data name="Profiles.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Profiles.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Profiles.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Profiles.MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="Profiles.MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="Profiles.ApplyNamed" xml:space="preserve"><value>Apply {0}</value></data>
+  <data name="Profiles.EditNamed" xml:space="preserve"><value>Edit {0}</value></data>
+  <data name="Profiles.DeleteNamed" xml:space="preserve"><value>Delete {0}</value></data>
+  <data name="Profiles.MoveUpNamed" xml:space="preserve"><value>Move {0} up</value></data>
+  <data name="Profiles.MoveDownNamed" xml:space="preserve"><value>Move {0} down</value></data>
+  <data name="Profiles.DeleteTitle" xml:space="preserve"><value>Delete {0}?</value></data>
+  <data name="Profiles.DeleteBody" xml:space="preserve"><value>The profile and its shortcut are removed. The monitors stay as they are.</value></data>
+  <data name="Profiles.NotConnected" xml:space="preserve"><value>Not connected: kept as saved</value></data>
+  <data name="Profiles.NotConnectedName" xml:space="preserve"><value>{0} (not connected)</value></data>
+  <data name="Profiles.GainsHint" xml:space="preserve"><value>RGB gains only take effect in a user color preset, so the color temperature is included and set to one.</value></data>
+  <data name="Profiles.GainsWarning" xml:space="preserve"><value>RGB gains may be ignored unless the color temperature is included and set to a user preset.</value></data>
+  <data name="Profiles.Failed" xml:space="preserve"><value>{0} on {1} could not be set.</value></data>
+  <data name="Profiles.Locked" xml:space="preserve"><value>{0} on {1} is locked in the current picture mode.</value></data>
+  <data name="Profiles.NotSupported" xml:space="preserve"><value>{1} does not offer this value for {0}.</value></data>
+  <data name="Profiles.Unverified" xml:space="preserve"><value>{0} on {1} needs experimental features to be on.</value></data>
+  <data name="Profiles.Skipped" xml:space="preserve"><value>{0} on {1} was left alone because the picture mode could not be set.</value></data>
+  <data name="Profiles.NoneConnected" xml:space="preserve"><value>None of this profile's monitors are connected.</value></data>
+  <data name="Shortcuts.Title" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Shortcuts.Label" xml:space="preserve"><value>Shortcut</value></data>
+  <data name="Shortcuts.Help" xml:space="preserve"><value>Click a box and press the keys. Esc leaves it as it was, Backspace removes the shortcut.</value></data>
+  <data name="Shortcuts.None" xml:space="preserve"><value>None</value></data>
+  <data name="Shortcuts.Press" xml:space="preserve"><value>Press the keys…</value></data>
+  <data name="Shortcuts.For" xml:space="preserve"><value>Shortcut for {0}</value></data>
+  <data name="Shortcuts.TogglePanel" xml:space="preserve"><value>Open or close the quick panel</value></data>
+  <data name="Shortcuts.BrightnessUp" xml:space="preserve"><value>Brightness up</value></data>
+  <data name="Shortcuts.BrightnessDown" xml:space="preserve"><value>Brightness down</value></data>
+  <data name="Shortcuts.NextProfile" xml:space="preserve"><value>Next profile</value></data>
+  <data name="Shortcuts.Apply" xml:space="preserve"><value>Apply {0}</value></data>
+  <data name="Shortcuts.Input" xml:space="preserve"><value>{0}: switch to {1}</value></data>
+  <data name="Shortcuts.NoModifier" xml:space="preserve"><value>Hold Ctrl or Alt together with the key.</value></data>
+  <data name="Shortcuts.ShiftOnly" xml:space="preserve"><value>Shift alone would take this key away from typing. Add Ctrl or Alt.</value></data>
+  <data name="Shortcuts.Reserved" xml:space="preserve"><value>Windows uses {0} itself. Choose another combination.</value></data>
+  <data name="Shortcuts.TypesCharacter" xml:space="preserve"><value>{0} types a character on your keyboard (Ctrl+Alt is the same as AltGr), so it can't be a shortcut. Choose another key.</value></data>
+  <data name="Shortcuts.Conflict" xml:space="preserve"><value>{0} is already used by “{1}”.</value></data>
+  <data name="Shortcuts.InvalidKey" xml:space="preserve"><value>That key can't be used. Press another together with Ctrl or Alt.</value></data>
+  <data name="Shortcuts.Taken" xml:space="preserve"><value>Another program is using this combination, so it does nothing here.</value></data>
+  <data name="Shortcuts.Blocked" xml:space="preserve"><value>{0} is off: one of your keyboard layouts types a character with it.</value></data>
+  <data name="Settings.Startup" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="Settings.StartupDisabledByWindows" xml:space="preserve"><value>Turned off in Windows. To use it, enable Display Center in Task Manager under Startup apps.</value></data>
+  <data name="Settings.StartupUnavailable" xml:space="preserve"><value>Not available in demo mode.</value></data>
+  <data name="Settings.Hud" xml:space="preserve"><value>Confirm shortcuts on screen</value></data>
+  <data name="Settings.HudHelp" xml:space="preserve"><value>Shows the new brightness or profile name for a moment at the bottom of the screen.</value></data>
+  <data name="Hud.NoBrightness" xml:space="preserve"><value>No monitor whose brightness can be changed.</value></data>
+  <data name="Hud.NoProfile" xml:space="preserve"><value>There is no profile to apply.</value></data>
+  <data name="Hud.ProfileIncomplete" xml:space="preserve"><value>Some settings could not be set.</value></data>
+  <data name="Hud.InputUnavailable" xml:space="preserve"><value>That input can't be switched right now.</value></data>
 </root>

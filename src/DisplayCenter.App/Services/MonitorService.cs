@@ -35,6 +35,19 @@ internal sealed class ManagedMonitor
 
     public MonitorId Id => Info.Id;
 
+    /// <summary>The name shown to the user.</summary>
+    public string DisplayName
+    {
+        get
+        {
+            string name = Info.FriendlyName.Length > 0 ? Info.FriendlyName : Id.Model;
+            return Id.IsAsus && !name.StartsWith("ASUS", StringComparison.OrdinalIgnoreCase) ? "ASUS " + name : name;
+        }
+    }
+
+    /// <summary>The capabilities string is being read again, so the cache has to be rewritten.</summary>
+    public bool RereadCapabilities { get; init; }
+
     /// <summary>Key of this monitor in the settings.</summary>
     public string Key => $"{Id.Model}|{Id.Instance}";
 }
@@ -55,6 +68,7 @@ internal sealed class MonitorService : IDisposable
     private readonly object _gate = new();
     private readonly Dictionary<MonitorId, ManagedMonitor> _open = [];
     private bool _disposed;
+    private int _known;
 
     public MonitorService(
         IMonitorSource source,
@@ -81,30 +95,47 @@ internal sealed class MonitorService : IDisposable
 
     public event EventHandler<(ManagedMonitor Monitor, string FeatureId)>? ValueChanged;
 
-    /// <summary>Enumerates, opens what is new, closes what is gone and reads all settings.</summary>
+    /// <summary>Enumerates, opens what is new, closes what is gone and reads all settings. Writes nothing.</summary>
     /// <param name="reopen">Close every session and start over, for example when session options changed.</param>
-    public async Task RescanAsync(bool reopen = false)
+    /// <param name="rereadCapabilities">Do not trust the capabilities cache; implies <paramref name="reopen"/>.</param>
+    /// <param name="keepTrying">
+    /// More attempts will follow: a monitor that does not answer stays "loading" instead of "not responding".
+    /// </param>
+    /// <returns>How many monitors did not answer, plus how many of the known ones were not found.</returns>
+    public async Task<int> RescanAsync(bool reopen = false, bool rereadCapabilities = false, bool keepTrying = false)
     {
         await _scan.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_disposed)
             {
-                return;
+                return 0;
             }
 
-            var found = await Task.Run(() => Open(reopen)).ConfigureAwait(false);
+            var found = await Task.Run(() => Open(reopen || rereadCapabilities, rereadCapabilities))
+                .ConfigureAwait(false);
+            int missing = Math.Max(0, _known - found.Count);
+            if (!keepTrying || missing == 0)
+            {
+                _known = found.Count;
+            }
+
             _ui.Post(() => Publish(found));
-            await Task.WhenAll(found.Select(f => RefreshAsync(f.Monitor))).ConfigureAwait(false);
+            var answered = await Task.WhenAll(found.Select(f => RefreshAsync(f.Monitor, keepTrying)))
+                .ConfigureAwait(false);
+            return missing + answered.Count(a => !a);
         }
         catch (Exception e)
         {
             _log.Error("Scanning for monitors failed", e);
             _ui.Post(() =>
             {
+                // Sessions closed by this scan must not stay on screen: nothing would answer them.
+                Monitors = [.. Monitors.Where(IsOpen)];
                 IsScanningFirstTime = false;
                 MonitorsChanged?.Invoke(this, EventArgs.Empty);
             });
+            return 1;
         }
         finally
         {
@@ -113,7 +144,15 @@ internal sealed class MonitorService : IDisposable
     }
 
     /// <summary>Reads the settings again, for changes made with the monitor's own buttons. Writes nothing.</summary>
-    public Task RefreshAllAsync() => Task.WhenAll(Monitors.Select(RefreshAsync));
+    public Task RefreshAllAsync() => Task.WhenAll(Monitors.Select(m => RefreshAsync(m, keepTrying: false)));
+
+    private bool IsOpen(ManagedMonitor monitor)
+    {
+        lock (_gate)
+        {
+            return _open.TryGetValue(monitor.Id, out var open) && ReferenceEquals(open, monitor);
+        }
+    }
 
     public void Dispose()
     {
@@ -128,7 +167,8 @@ internal sealed class MonitorService : IDisposable
         Parallel.ForEach(monitors, m => m.Session.Dispose());
     }
 
-    private List<(ManagedMonitor Monitor, DetectedMonitor Info, Resolution? Resolution)> Open(bool reopen)
+    private List<(ManagedMonitor Monitor, DetectedMonitor Info, Resolution? Resolution)> Open(
+        bool reopen, bool rereadCapabilities)
     {
         var detected = _source.Enumerate();
         var result = new List<(ManagedMonitor, DetectedMonitor, Resolution?)>();
@@ -165,8 +205,15 @@ internal sealed class MonitorService : IDisposable
 
                 if (!_open.TryGetValue(info.Id, out var monitor))
                 {
-                    var options = _options() with { CachedCapabilities = _cache?.TryLoad(info.Id.Model) };
-                    monitor = new ManagedMonitor(info, resolution, info.OpenSession(options));
+                    var options = _options() with
+                    {
+                        CachedCapabilities = _cache?.TryLoad(info.Id.Model),
+                        RereadCapabilities = rereadCapabilities,
+                    };
+                    monitor = new ManagedMonitor(info, resolution, info.OpenSession(options))
+                    {
+                        RereadCapabilities = rereadCapabilities,
+                    };
                     monitor.Session.ValueChanged += OnValueChanged;
                     _open.Add(info.Id, monitor);
                 }
@@ -197,7 +244,7 @@ internal sealed class MonitorService : IDisposable
         MonitorsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task RefreshAsync(ManagedMonitor monitor)
+    private async Task<bool> RefreshAsync(ManagedMonitor monitor, bool keepTrying)
     {
         bool answered;
         try
@@ -206,11 +253,11 @@ internal sealed class MonitorService : IDisposable
         }
         catch (ObjectDisposedException)
         {
-            return;
+            return true;
         }
         catch (OperationCanceledException)
         {
-            return;
+            return true;
         }
         catch (Exception e)
         {
@@ -219,7 +266,7 @@ internal sealed class MonitorService : IDisposable
         }
 
         if (monitor.Session.Capabilities is { } capabilities && _cache is not null
-            && _cache.TryLoad(monitor.Id.Model) is null)
+            && (monitor.RereadCapabilities || _cache.TryLoad(monitor.Id.Model) is null))
         {
             _cache.Save(monitor.Id.Model, capabilities.Raw);
         }
@@ -239,9 +286,12 @@ internal sealed class MonitorService : IDisposable
 
         _ui.Post(() =>
         {
-            monitor.Status = answered ? MonitorStatus.Ready : MonitorStatus.NotResponding;
+            monitor.Status = answered ? MonitorStatus.Ready
+                : keepTrying ? MonitorStatus.Loading
+                : MonitorStatus.NotResponding;
             MonitorsChanged?.Invoke(this, EventArgs.Empty);
         });
+        return answered;
     }
 
     private void OnValueChanged(object? sender, FeatureValueChangedEventArgs e)

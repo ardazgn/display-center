@@ -28,29 +28,41 @@ internal partial class MainView : UserControl
         if (e.NewValue is MainViewModel shell)
         {
             shell.PropertyChanged += OnShellChanged;
-            SettingsItem.IsSelected = shell.IsSettings;
+            SelectPage(shell);
         }
     }
 
     private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.IsSettings) or nameof(MainViewModel.Page) && Shell is { } shell)
+        if (e.PropertyName is nameof(MainViewModel.IsSettings) or nameof(MainViewModel.IsProfiles)
+            or nameof(MainViewModel.Page) && Shell is { } shell)
         {
-            SettingsItem.IsSelected = shell.IsSettings;
+            SelectPage(shell);
         }
 
         // A new page starts at the top.
-        if (e.PropertyName == nameof(MainViewModel.IsSettings) || e.PropertyName == nameof(MainViewModel.SelectedMonitor))
+        if (e.PropertyName is nameof(MainViewModel.IsSettings) or nameof(MainViewModel.IsProfiles)
+            or nameof(MainViewModel.SelectedMonitor))
         {
             PageScroller.ScrollToTop();
         }
     }
 
-    private void OnSettingsSelected(object sender, SelectionChangedEventArgs e)
+    private void SelectPage(MainViewModel shell)
+    {
+        SettingsItem.IsSelected = shell.IsSettings;
+        ProfilesItem.IsSelected = shell.IsProfiles;
+    }
+
+    private void OnBottomSelected(object sender, SelectionChangedEventArgs e)
     {
         if (SettingsItem.IsSelected)
         {
             Shell?.ShowSettings();
+        }
+        else if (ProfilesItem.IsSelected)
+        {
+            Shell?.ShowProfiles();
         }
     }
 
@@ -59,6 +71,10 @@ internal partial class MainView : UserControl
     private void OnThemePicked(object? sender, object item) => Shell?.Settings.SetTheme((OptionItem)item);
 
     private void OnStepChanged(object? sender, double value) => Shell?.Settings.SetBrightnessStep(value);
+
+    private void OnStartupToggled(object? sender, bool on) => Shell?.Settings.SetStartWithWindows(on);
+
+    private void OnHudToggled(object? sender, bool on) => Shell?.Settings.SetShowHud(on);
 
     private void OnExperimentalToggled(object? sender, bool on) => _ = Shell?.Settings.SetShowExperimentalAsync(on);
 }

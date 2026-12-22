@@ -31,6 +31,27 @@
         <Setter Property="Margin" Value="0,0,12,0" />
     </Style>
 
+    <!-- An action, the box that records its shortcut and, if need be, what is wrong with it. -->
+    <DataTemplate DataType="{x:Type vm:ShortcutRowViewModel}">
+        <Grid Margin="16,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="220" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Style="{StaticResource RowName}" Text="{Binding Label}" />
+            <c:HotkeyRecorder Grid.Column="1" AutomationProperties.Name="{Binding AccessibleName}"
+                              AutomationProperties.HelpText="{Binding Message}" />
+            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource MutedText}" Margin="0,2,0,2"
+                       Foreground="{DynamicResource ErrorBrush}" TextAlignment="Right"
+                       AutomationProperties.LiveSetting="Polite" Text="{Binding Message}"
+                       Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
+        </Grid>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:RangeFeatureViewModel}">
         <Grid Margin="16,6" Visibility="{Binding IsVisible, Converter={StaticResource Visible}}">
             <Grid.ColumnDefinitions>
@@ -49,6 +70,7 @@
             </StackPanel>
             <c:UserSlider Grid.Column="1" VerticalAlignment="Center" IsEnabled="{Binding IsEnabled, Mode=OneWay}"
                           Maximum="{Binding SliderMaximum, Mode=OneWay}" Model="{Binding SliderValue, Mode=OneWay}"
+                          Minimum="{Binding SliderMinimum, Mode=OneWay}" Ticks="{Binding Ticks, Mode=OneWay}"
                           LargeChange="{Binding Step, Mode=OneWay}" UserChanged="OnSliderChanged"
                           AutomationProperties.Name="{Binding AccessibleName}"
                           AutomationProperties.HelpText="{Binding Message}" />

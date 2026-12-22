@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DisplayCenter.App.Localization;
+using DisplayCenter.App.Services;
 using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App.ViewModels;
@@ -16,14 +17,20 @@ internal sealed class SettingsViewModel : ObservableObject
 
     private readonly ViewModelContext _context;
 
-    public SettingsViewModel(ViewModelContext context)
+    private readonly StartupService _startup;
+
+    public SettingsViewModel(ViewModelContext context, StartupService startup, ShortcutsViewModel shortcuts)
     {
         _context = context;
+        _startup = startup;
+        Shortcuts = shortcuts;
         Languages = [.. Enum.GetValues<LanguageChoice>().Select(v => new OptionItem((uint)v))];
         Themes = [.. Enum.GetValues<ThemeChoice>().Select(v => new OptionItem((uint)v))];
         Localizer.Instance.LanguageChanged += (_, _) => Label();
         Label();
     }
+
+    public ShortcutsViewModel Shortcuts { get; }
 
     private AppSettings Current => _context.Settings.Current;
 
@@ -40,6 +47,39 @@ internal sealed class SettingsViewModel : ObservableObject
     public string BrightnessStepText => Current.BrightnessStep.ToString(CultureInfo.InvariantCulture);
 
     public bool ShowExperimental => Current.ShowExperimental;
+
+    public bool ShowHud => Current.ShowHud;
+
+    /// <summary>What the registry says, not what was last clicked here.</summary>
+    public bool StartWithWindows => _startup.State == StartupState.On;
+
+    public bool CanChangeStartup => _startup.State is StartupState.On or StartupState.Off;
+
+    public string? StartupMessage => _startup.State switch
+    {
+        StartupState.DisabledByWindows => Localizer.Instance["Settings.StartupDisabledByWindows"],
+        StartupState.Unavailable => Localizer.Instance["Settings.StartupUnavailable"],
+        _ => null,
+    };
+
+    public bool HasStartupMessage => StartupMessage is not null;
+
+    public void SetStartWithWindows(bool start)
+    {
+        _startup.SetEnabled(start);
+        RefreshStartup();
+    }
+
+    /// <summary>Task Manager may have changed it since the last look.</summary>
+    public void RefreshStartup()
+    {
+        OnPropertyChanged(nameof(StartWithWindows));
+        OnPropertyChanged(nameof(CanChangeStartup));
+        OnPropertyChanged(nameof(StartupMessage));
+        OnPropertyChanged(nameof(HasStartupMessage));
+    }
+
+    public void SetShowHud(bool show) => Change(s => s with { ShowHud = show });
 
 #pragma warning disable CA1822 // Bound from XAML.
     public string VersionText => Localizer.Instance.Format(
