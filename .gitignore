@@ -1,0 +1,12 @@
+# Build output normally lives outside the repository (see Directory.Build.props).
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+
+# IDE and user files
+.vs/
+.idea/
+*.user
+*.suo
