@@ -91,6 +91,32 @@ public sealed class MonitorSession : IDisposable
         return _worker.RunAsync(Refresh, RefreshKey).WaitAsync(cancellationToken);
     }
 
+    /// <summary>Whether unverified manufacturer features may be written on this session.</summary>
+    public bool AllowsUnverified => _options.AllowUnverified;
+
+    /// <summary>
+    /// Reads only the given features again, for callers about to compare them with wanted values. Does a full
+    /// <see cref="RefreshAsync"/> if nothing has been discovered yet. Unknown ids are ignored.
+    /// </summary>
+    public Task RefreshFeaturesAsync(
+        IReadOnlyCollection<string> featureIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(featureIds);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        string[] ids = [.. featureIds];
+        return _worker.RunAsync(
+            token =>
+            {
+                bool discovered;
+                lock (_gate)
+                {
+                    discovered = _entries.Count > 0;
+                }
+
+                return discovered ? RefreshEntries(id => ids.Contains(id), token) : Refresh(token);
+            }).WaitAsync(cancellationToken);
+    }
+
     /// <summary>Completes when the work queued so far, including follow-up re-reads, has run.</summary>
     public async Task FlushAsync()
     {
@@ -102,7 +128,7 @@ public sealed class MonitorSession : IDisposable
     /// <summary>
     /// Shows the value immediately as Pending, then writes and verifies it. Calls for one feature coalesce:
     /// only the newest value waiting is written, and superseded calls complete with its outcome.
-    /// Range values above the maximum are clamped.
+    /// Range values are clamped to the maximum and snapped to the nearest value the monitor lists.
     /// </summary>
     /// <param name="featureId">A <see cref="FeatureCatalog.Ids"/> value.</param>
     /// <param name="value">The value to set.</param>
@@ -173,7 +199,7 @@ public sealed class MonitorSession : IDisposable
                 return SetOutcome.NotSupported;
             }
 
-            value = Math.Min(value, maximum);
+            value = RangeValues.Coerce(value, maximum, entry.AllowedValues);
         }
         else if (!entry.Options.Any(o => o.Value == requested))
         {
@@ -246,7 +272,7 @@ public sealed class MonitorSession : IDisposable
         {
             if (sent && definition.IsModeLike && !token.IsCancellationRequested)
             {
-                _ = _worker.RunAsync(t => RefreshEntries(definition.Id, t), RefreshOthersKey);
+                _ = _worker.RunAsync(t => RefreshEntries(id => id != definition.Id, t), RefreshOthersKey);
             }
         }
     }
@@ -334,7 +360,7 @@ public sealed class MonitorSession : IDisposable
         }
 
         Discover();
-        bool anyRead = RefreshEntries(null, token);
+        bool anyRead = RefreshEntries(_ => true, token);
         lock (_gate)
         {
             // Without a capabilities string a feature exists only if its probe was answered.
@@ -379,10 +405,14 @@ public sealed class MonitorSession : IDisposable
                 if (previous.TryGetValue(feature.Definition.Id, out var entry))
                 {
                     entry.Options = feature.Options;
+                    entry.AllowedValues = feature.AllowedValues;
                 }
                 else
                 {
-                    entry = new Entry(feature.Definition, feature.Options, feature.IsVerified);
+                    entry = new Entry(feature.Definition, feature.Options, feature.IsVerified)
+                    {
+                        AllowedValues = feature.AllowedValues,
+                    };
                 }
 
                 _entries.Add(entry);
@@ -396,7 +426,7 @@ public sealed class MonitorSession : IDisposable
         return parsed.Codes.Count > 0 ? parsed : null;
     }
 
-    private bool RefreshEntries(string? exceptId, CancellationToken token)
+    private bool RefreshEntries(Func<string, bool> include, CancellationToken token)
     {
         Entry[] entries;
         lock (_gate)
@@ -413,7 +443,7 @@ public sealed class MonitorSession : IDisposable
                 break;
             }
 
-            if (entry.Definition.Id == exceptId)
+            if (!include(entry.Definition.Id))
             {
                 continue;
             }
@@ -570,6 +600,34 @@ public sealed class MonitorSession : IDisposable
 
         public bool Announced { get; set; }
 
-        public FeatureValue Snapshot() => new(Definition, Options, State, Value, Maximum, IsVerified);
+        /// <summary>As listed by the monitor, before the reported maximum is applied.</summary>
+        public IReadOnlyList<uint> AllowedValues
+        {
+            get;
+            set
+            {
+                field = value;
+                _usable = null;
+            }
+        } = [];
+
+        // Kept so that two snapshots of an unchanged entry compare equal.
+        private (uint Maximum, IReadOnlyList<uint> Values)? _usable;
+
+        public FeatureValue Snapshot()
+        {
+            if (Maximum is not { } maximum)
+            {
+                return new(Definition, Options, State, Value, null, IsVerified) { AllowedValues = AllowedValues };
+            }
+
+            if (_usable is not { } usable || usable.Maximum != maximum)
+            {
+                _usable = usable = (maximum, RangeValues.Usable(AllowedValues, maximum));
+            }
+
+            uint effective = usable.Values is { Count: > 0 } values ? values[^1] : maximum;
+            return new(Definition, Options, State, Value, effective, IsVerified) { AllowedValues = usable.Values };
+        }
     }
 }

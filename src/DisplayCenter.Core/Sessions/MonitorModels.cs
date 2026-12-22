@@ -32,7 +32,10 @@ public enum FeatureState
 
 /// <summary>Immutable snapshot of one setting.</summary>
 /// <param name="Value">For byte-field features this is the low byte only. Null if never confirmed.</param>
-/// <param name="Maximum">Maximum reported by the monitor; meaningful for range features.</param>
+/// <param name="Maximum">
+/// Meaningful for range features: the highest writable value, which can be below what the monitor reports
+/// (see <see cref="AllowedValues"/>). <paramref name="Value"/> can exceed it, as some monitors report that.
+/// </param>
 /// <param name="IsVerified">
 /// False for a manufacturer-specific feature nobody has checked on this model. Show it only as experimental.
 /// </param>
@@ -45,6 +48,21 @@ public sealed record FeatureValue(
     bool IsVerified)
 {
     public string Id => Definition.Id;
+
+    /// <summary>
+    /// For range features on monitors that accept only certain values: those values, ascending. Empty when
+    /// every value from 0 to <see cref="Maximum"/> is accepted.
+    /// </summary>
+    public IReadOnlyList<uint> AllowedValues { get; init; } = [];
+
+    /// <summary>
+    /// What <see cref="MonitorSession.SetAsync"/> would write for a requested value: clamped and snapped for
+    /// range features, unchanged otherwise.
+    /// </summary>
+    public uint Coerce(uint requested) =>
+        Definition.Kind == FeatureKind.Range && Maximum is { } maximum and > 0
+            ? RangeValues.Coerce(requested, maximum, AllowedValues)
+            : requested;
 }
 
 public enum SetOutcome

@@ -90,6 +90,12 @@
   <data name="Option.asus.elmb.off" xml:space="preserve"><value>Off</value></data>
   <data name="Option.asus.elmb.on" xml:space="preserve"><value>On</value></data>
   <data name="Option.asus.crosshair.off" xml:space="preserve"><value>Off</value></data>
+  <data name="Option.asus.crosshair.style-1" xml:space="preserve"><value>Style 1</value></data>
+  <data name="Option.asus.crosshair.style-2" xml:space="preserve"><value>Style 2</value></data>
+  <data name="Option.asus.crosshair.style-3" xml:space="preserve"><value>Style 3</value></data>
+  <data name="Option.asus.crosshair.style-4" xml:space="preserve"><value>Style 4</value></data>
+  <data name="Option.asus.crosshair.style-5" xml:space="preserve"><value>Style 5</value></data>
+  <data name="Option.asus.crosshair.style-6" xml:space="preserve"><value>Style 6</value></data>
   <data name="Option.asus.crosshair.blue-dot" xml:space="preserve"><value>Blue dot</value></data>
   <data name="Option.asus.crosshair.green-dot" xml:space="preserve"><value>Green dot</value></data>
   <data name="Option.asus.crosshair.blue-mini-duplex" xml:space="preserve"><value>Blue mini duplex</value></data>

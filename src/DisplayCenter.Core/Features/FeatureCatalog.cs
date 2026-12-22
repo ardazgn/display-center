@@ -5,7 +5,14 @@ namespace DisplayCenter.Core.Features;
 /// <summary>A feature a particular monitor offers, with the options that can be picked on it.</summary>
 /// <param name="IsVerified">False for a manufacturer-specific feature nobody has checked on this model.</param>
 public sealed record SupportedFeature(
-    FeatureDefinition Definition, IReadOnlyList<EnumOption> Options, bool IsVerified);
+    FeatureDefinition Definition, IReadOnlyList<EnumOption> Options, bool IsVerified)
+{
+    /// <summary>
+    /// For a range feature whose capabilities list values: the only values the monitor accepts, ascending.
+    /// Empty when any value up to the maximum is fine.
+    /// </summary>
+    public IReadOnlyList<uint> AllowedValues { get; init; } = [];
+}
 
 public enum FeatureAvailability
 {
@@ -117,7 +124,11 @@ public static class FeatureCatalog
         AsusEnum(
             Ids.Crosshair,
             Vcp.AsusCrosshair,
-            (0, "off"), (7, "blue-dot"), (8, "green-dot"), (9, "blue-mini-duplex"), (10, "green-mini-duplex"),
+            (0, "off"),
+
+            // The older style set (VG27VQM lists 0-6). Which number draws which shape is not known.
+            (1, "style-1"), (2, "style-2"), (3, "style-3"), (4, "style-4"), (5, "style-5"), (6, "style-6"),
+            (7, "blue-dot"), (8, "green-dot"), (9, "blue-mini-duplex"), (10, "green-mini-duplex"),
             (11, "blue-heavy-duplex"), (12, "green-heavy-duplex"), (13, "adaptive-dot"),
             (14, "adaptive-small"), (15, "adaptive-large")),
         AsusEnum(Ids.Timer, Vcp.AsusTimer, (0, "off"), (1, "30s"), (2, "40s"), (3, "50s"), (4, "60s"), (5, "90s")),
@@ -152,7 +163,10 @@ public static class FeatureCatalog
             }
 
             result.Add(new SupportedFeature(
-                definition, OptionsFor(definition, listed), VerifiedFeatures.IsVerified(model, definition)));
+                definition, OptionsFor(definition, listed), VerifiedFeatures.IsVerified(model, definition))
+            {
+                AllowedValues = AllowedValuesFor(definition, listed),
+            });
         }
 
         return result;
@@ -194,6 +208,19 @@ public static class FeatureCatalog
 
         return [.. values.Distinct().Select(v =>
             definition.KnownOptions.FirstOrDefault(o => o.Value == v) ?? new EnumOption(v, $"{definition.Id}.unknown"))];
+    }
+
+    private static uint[] AllowedValuesFor(FeatureDefinition definition, IReadOnlyList<ushort> listed)
+    {
+        if (definition.Kind != FeatureKind.Range)
+        {
+            return [];
+        }
+
+        // One value would leave nothing to choose, and two that are far apart are more likely the ends of the
+        // range than the only two settings. Neither is taken as the set of values.
+        uint[] values = [.. listed.Select(v => (uint)v).Distinct().Order()];
+        return values.Length > 2 || (values.Length == 2 && values[1] - values[0] == 1) ? values : [];
     }
 
     private static EnumOption[] Options(string featureId, params (int Value, string Name)[] options) =>
