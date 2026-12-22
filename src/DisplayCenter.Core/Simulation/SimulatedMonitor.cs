@@ -24,6 +24,8 @@ public sealed class SimulatedMonitor
     private readonly Dictionary<byte, int> _slow = [];
     private readonly Dictionary<byte, (uint Value, int ReadsLeft)> _delayed = [];
     private readonly List<SimulatedCall> _writes = [];
+    private readonly List<ModeBank> _banks = [];
+    private readonly Dictionary<byte, (byte Code, uint[] Values)> _conditions = [];
     private int _generation;
     private int _failuresLeft;
     private int _calls;
@@ -141,6 +143,41 @@ public sealed class SimulatedMonitor
         }
     }
 
+    /// <summary>
+    /// The monitor keeps separate values of <paramref name="codes"/> for every value of the low byte of
+    /// <paramref name="modeCode"/>, as real monitors do for picture modes. A mode not seen before starts with
+    /// the values in effect when it is entered.
+    /// </summary>
+    public void RememberPerMode(byte modeCode, params byte[] codes)
+    {
+        lock (_gate)
+        {
+            _banks.Add(new ModeBank(modeCode, codes));
+        }
+    }
+
+    /// <summary>Presets what a mode will bring with it. Needs <see cref="RememberPerMode"/> first.</summary>
+    public void SetStoredValue(byte modeCode, uint mode, byte code, uint current, uint maximum)
+    {
+        lock (_gate)
+        {
+            _banks.Single(b => b.ModeCode == modeCode && b.Codes.Contains(code))
+                .Stored[(mode, code)] = new VcpReply(current, maximum);
+        }
+    }
+
+    /// <summary>
+    /// Writes to <paramref name="code"/> have no effect unless <paramref name="conditionCode"/> currently holds
+    /// one of <paramref name="values"/>, like RGB gains outside a user color preset.
+    /// </summary>
+    public void WritableOnlyWhen(byte code, byte conditionCode, params uint[] values)
+    {
+        lock (_gate)
+        {
+            _conditions[code] = (conditionCode, values);
+        }
+    }
+
     private T Call<T>(int generation, SimulatedCall call, Func<T> body)
     {
         Interlocked.Increment(ref _calls);
@@ -195,7 +232,7 @@ public sealed class SimulatedMonitor
     private void Write(byte code, uint value)
     {
         _writes.Add(new SimulatedCall(SimulatedOperation.Write, code, value));
-        if (_ignored.Contains(code) || _locked.Contains(code))
+        if (_ignored.Contains(code) || _locked.Contains(code) || !ConditionMet(code))
         {
             return;
         }
@@ -210,8 +247,47 @@ public sealed class SimulatedMonitor
         }
     }
 
-    private void Apply(byte code, uint value) =>
-        _values[code] = new VcpReply(value, _values.TryGetValue(code, out var old) ? old.Maximum : 0);
+    private bool ConditionMet(byte code) =>
+        !_conditions.TryGetValue(code, out var condition)
+        || (_values.TryGetValue(condition.Code, out var reply) && condition.Values.Contains(reply.Current & 0xFF));
+
+    private void Apply(byte code, uint value)
+    {
+        bool known = _values.TryGetValue(code, out var old);
+        _values[code] = new VcpReply(value, known ? old.Maximum : 0);
+
+        uint from = old.Current & 0xFF;
+        uint to = value & 0xFF;
+        if (!known || from == to)
+        {
+            return;
+        }
+
+        foreach (var bank in _banks.Where(b => b.ModeCode == code))
+        {
+            foreach (byte stored in bank.Codes)
+            {
+                if (_values.TryGetValue(stored, out var current))
+                {
+                    bank.Stored[(from, stored)] = current;
+                }
+
+                if (bank.Stored.TryGetValue((to, stored), out var next))
+                {
+                    _values[stored] = next;
+                }
+            }
+        }
+    }
+
+    private sealed class ModeBank(byte modeCode, byte[] codes)
+    {
+        public byte ModeCode { get; } = modeCode;
+
+        public byte[] Codes { get; } = codes;
+
+        public Dictionary<(uint Mode, byte Code), VcpReply> Stored { get; } = [];
+    }
 
     private sealed class Handle(SimulatedMonitor monitor, int generation) : IDdcChannel
     {
