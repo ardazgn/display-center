@@ -1,0 +1,99 @@
+using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Safety;
+using DisplayCenter.Core.Timing;
+
+namespace DisplayCenter.Core.Sessions;
+
+/// <summary>Stable identity of a monitor.</summary>
+/// <param name="Model">EDID manufacturer and product code, for example "AUS27EA".</param>
+/// <param name="Instance">Distinguishes monitors of the same model (serial number or device path).</param>
+public sealed record MonitorId(string Model, string Instance)
+{
+    public bool IsAsus => Model.StartsWith("AUS", StringComparison.OrdinalIgnoreCase);
+}
+
+public enum FeatureState
+{
+    /// <summary>Never read successfully.</summary>
+    Unknown,
+
+    /// <summary>Matches the monitor as far as it can be known.</summary>
+    Confirmed,
+
+    /// <summary>Requested by the user, not yet verified.</summary>
+    Pending,
+
+    /// <summary>The last read or write failed; the value is the last confirmed one.</summary>
+    Failed,
+
+    /// <summary>Unavailable in the monitor's current mode.</summary>
+    Locked,
+}
+
+/// <summary>Immutable snapshot of one setting.</summary>
+/// <param name="Value">For byte-field features this is the low byte only. Null if never confirmed.</param>
+/// <param name="Maximum">Maximum reported by the monitor; meaningful for range features.</param>
+public sealed record FeatureValue(
+    FeatureDefinition Definition,
+    IReadOnlyList<EnumOption> Options,
+    FeatureState State,
+    uint? Value,
+    uint? Maximum)
+{
+    public string Id => Definition.Id;
+}
+
+public enum SetOutcome
+{
+    /// <summary>Written and confirmed by reading it back.</summary>
+    Applied,
+
+    /// <summary>Written; this setting cannot be verified (input source).</summary>
+    Sent,
+
+    /// <summary>Recorded only, because of dry run.</summary>
+    DryRun,
+
+    /// <summary>The write or its verification failed.</summary>
+    Failed,
+
+    /// <summary>The setting is locked in the current mode.</summary>
+    Locked,
+
+    /// <summary>Nothing was written: call again with confirmation.</summary>
+    NeedsConfirmation,
+
+    /// <summary>Nothing was written: the value is not one the feature accepts, or the policy forbids it.</summary>
+    Refused,
+
+    /// <summary>Nothing was written: the monitor does not offer the feature, or it has not been read yet.</summary>
+    NotSupported,
+}
+
+public sealed class FeatureValueChangedEventArgs(string featureId) : EventArgs
+{
+    /// <summary>Read the latest snapshot with <see cref="MonitorSession.GetFeature"/>.</summary>
+    public string FeatureId { get; } = featureId;
+}
+
+public sealed record MonitorSessionOptions
+{
+    public ResilienceOptions Resilience { get; init; } = new();
+
+    public WriteGuardOptions Guard { get; init; } = new();
+
+    public IClock Clock { get; init; } = SystemClock.Instance;
+
+    /// <summary>A previously saved capabilities string; skips the slow and fragile read.</summary>
+    public string? CachedCapabilities { get; init; }
+
+    public TimeSpan VerifyDelay { get; init; } = TimeSpan.FromMilliseconds(100);
+
+    public int VerifyAttempts { get; init; } = 2;
+
+    public TimeSpan ModeVerifyDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+
+    public int ModeVerifyAttempts { get; init; } = 5;
+
+    public TimeSpan ShutdownTimeout { get; init; } = TimeSpan.FromSeconds(2);
+}

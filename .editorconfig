@@ -21,3 +21,5 @@ dotnet_sort_system_directives_first = true
 dotnet_diagnostic.CA1707.severity = none
 # Tests bound their own waits; passing the test cancellation token everywhere adds noise.
 dotnet_diagnostic.xUnit1051.severity = none
+# Gates in tests deliberately ignore the worker token: they model calls that cannot be cancelled.
+dotnet_diagnostic.CA2016.severity = none

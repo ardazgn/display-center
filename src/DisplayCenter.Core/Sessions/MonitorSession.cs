@@ -1,0 +1,518 @@
+using DisplayCenter.Core.Capabilities;
+using DisplayCenter.Core.Ddc;
+using DisplayCenter.Core.Features;
+using DisplayCenter.Core.Safety;
+
+namespace DisplayCenter.Core.Sessions;
+
+/// <summary>
+/// Everything known about one monitor, and the only way the UI changes it. All DDC traffic runs on this
+/// session's worker thread. Public members are thread safe.
+/// </summary>
+/// <remarks>
+/// <see cref="ValueChanged"/> is raised on the caller's thread for the optimistic "Pending" change made by
+/// <see cref="SetAsync"/>, and on the worker thread for everything else. Handlers must marshal to the UI
+/// thread themselves without blocking (post, do not send), and should read the current snapshot with
+/// <see cref="GetFeature"/>, since notifications from the two threads can arrive in either order.
+/// </remarks>
+public sealed class MonitorSession : IDisposable
+{
+    private const string RefreshKey = "refresh";
+    private const string RefreshOthersKey = "refresh-others";
+
+    private readonly object _gate = new();
+    private readonly List<Entry> _entries = [];
+    private readonly MonitorSessionOptions _options;
+    private readonly ResilientChannel _channel;
+    private readonly DdcWorker _worker;
+    private MonitorCapabilities? _capabilities;
+    private bool _disposed;
+
+    /// <param name="id">Identity of the monitor.</param>
+    /// <param name="connect">
+    /// Opens a raw handle to this monitor, or returns null if it is gone. The session guards every handle.
+    /// </param>
+    /// <param name="options">Timing, dry run and caching; defaults suit real hardware.</param>
+    public MonitorSession(MonitorId id, Func<IDdcChannel?> connect, MonitorSessionOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        Id = id;
+        _options = options ?? new MonitorSessionOptions();
+        _channel = new ResilientChannel(connect, id.IsAsus, _options.Resilience, _options.Guard, _options.Clock);
+        _worker = new DdcWorker($"DDC {id.Model}", _options.ShutdownTimeout, _channel.Dispose);
+    }
+
+    public event EventHandler<FeatureValueChangedEventArgs>? ValueChanged;
+
+    public MonitorId Id { get; }
+
+    /// <summary>Null until read, or if the monitor's capabilities could not be read.</summary>
+    public MonitorCapabilities? Capabilities
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _capabilities;
+            }
+        }
+    }
+
+    /// <summary>Snapshot of the offered features; empty before the first <see cref="RefreshAsync"/>.</summary>
+    public IReadOnlyList<FeatureValue> Features
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _entries.Select(e => e.Snapshot())];
+            }
+        }
+    }
+
+    public FeatureValue? GetFeature(string featureId)
+    {
+        lock (_gate)
+        {
+            return Find(featureId)?.Snapshot();
+        }
+    }
+
+    /// <summary>Discovers features (first time) and reads them all.</summary>
+    /// <returns>False if not a single setting could be read, for example because DDC/CI is off.</returns>
+    public Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _worker.RunAsync(Refresh, RefreshKey).WaitAsync(cancellationToken);
+    }
+
+    /// <summary>Completes when the work queued so far, including follow-up re-reads, has run.</summary>
+    public async Task FlushAsync()
+    {
+        // Two passes: the first lets running work queue its follow-up before the second marker goes in.
+        await _worker.RunAsync(_ => true).ConfigureAwait(false);
+        await _worker.RunAsync(_ => true).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Shows the value immediately as Pending, then writes and verifies it. Calls for one feature coalesce:
+    /// only the newest value waiting is written, and superseded calls complete with its outcome.
+    /// Range values above the maximum are clamped.
+    /// </summary>
+    /// <param name="featureId">A <see cref="FeatureCatalog.Ids"/> value.</param>
+    /// <param name="value">The value to set.</param>
+    /// <param name="confirmed">The user explicitly confirmed this particular write (input source).</param>
+    public Task<SetOutcome> SetAsync(string featureId, uint value, bool confirmed = false)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Entry? entry;
+        lock (_gate)
+        {
+            entry = Find(featureId);
+            if (entry is null)
+            {
+                return Task.FromResult(SetOutcome.NotSupported);
+            }
+
+            if (Reject(entry, ref value, confirmed) is { } rejection)
+            {
+                return Task.FromResult(rejection);
+            }
+
+            entry.Latest = (value, ++entry.Version, confirmed);
+            entry.State = FeatureState.Pending;
+            entry.Value = value;
+        }
+
+        // Raised before queuing so that it normally precedes the worker's notifications.
+        Raise(featureId);
+
+        lock (_gate)
+        {
+            // Queue whatever is newest: if another call overtook this one, the older value must not win.
+            var latest = entry.Latest;
+            return _worker.RunAsync(
+                token => Write(entry, latest.Value, latest.Version, latest.Confirmed, token),
+                "set:" + featureId);
+        }
+    }
+
+    /// <summary>Lets queued writes finish within the shutdown timeout, then closes the handle.</summary>
+    public void Dispose()
+    {
+        _disposed = true;
+        _worker.Dispose();
+    }
+
+    private Entry? Find(string featureId) => _entries.Find(e => e.Definition.Id == featureId);
+
+    private SetOutcome? Reject(Entry entry, ref uint value, bool confirmed)
+    {
+        var definition = entry.Definition;
+        if (entry.State == FeatureState.Locked)
+        {
+            return SetOutcome.Locked;
+        }
+
+        uint requested = value;
+        if (definition.Kind == FeatureKind.Range)
+        {
+            // Without a maximum from the monitor there is no safe range to write into.
+            if (entry.Maximum is not { } maximum || maximum == 0)
+            {
+                return SetOutcome.NotSupported;
+            }
+
+            value = Math.Min(value, maximum);
+        }
+        else if (!entry.Options.Any(o => o.Value == requested))
+        {
+            return SetOutcome.Refused;
+        }
+
+        return WritePolicy.Evaluate(definition.Code, value, Id.IsAsus) switch
+        {
+            WriteDecision.Forbidden => SetOutcome.Refused,
+            WriteDecision.NeedsConfirmation when !confirmed => SetOutcome.NeedsConfirmation,
+            _ => null,
+        };
+    }
+
+    private SetOutcome Write(Entry entry, uint value, long version, bool confirmed, CancellationToken token)
+    {
+        var definition = entry.Definition;
+        bool sent = false;
+        try
+        {
+            uint raw = value;
+            if (definition.Kind == FeatureKind.ByteField)
+            {
+                // Read-modify-write: the high byte holds a different setting.
+                var before = _channel.Get(definition.Code);
+                if (FeatureCatalog.Evaluate(definition, before.Current, before.Maximum) == FeatureAvailability.Locked)
+                {
+                    Resolve(entry, version, FeatureState.Locked, null, null);
+                    return SetOutcome.Locked;
+                }
+
+                raw = (before.Current & 0xFF00) | value;
+            }
+
+            // Set before writing: a write that reports failure may still have changed the mode.
+            sent = true;
+            if (_channel.Set(definition.Code, raw, confirmed) == WriteOutcome.DryRun)
+            {
+                sent = false;
+                Resolve(entry, version, FeatureState.Confirmed, value, null);
+                return SetOutcome.DryRun;
+            }
+
+            if (!definition.VerifyByReadBack)
+            {
+                Resolve(entry, version, FeatureState.Confirmed, value, null);
+                return SetOutcome.Sent;
+            }
+
+            return Verify(entry, value, version, token);
+        }
+        catch (DdcException)
+        {
+            Resolve(entry, version, FeatureState.Failed, null, null);
+            return SetOutcome.Failed;
+        }
+        catch (WriteRefusedException)
+        {
+            sent = false;
+            Resolve(entry, version, FeatureState.Failed, null, null);
+            return SetOutcome.Refused;
+        }
+        catch (Exception)
+        {
+            // Unexpected: report it to the caller, but never leave the value stuck in Pending.
+            Resolve(entry, version, FeatureState.Failed, null, null);
+            throw;
+        }
+        finally
+        {
+            if (sent && definition.IsModeLike && !token.IsCancellationRequested)
+            {
+                _ = _worker.RunAsync(t => RefreshEntries(definition.Id, t), RefreshOthersKey);
+            }
+        }
+    }
+
+    private SetOutcome Verify(Entry entry, uint value, long version, CancellationToken token)
+    {
+        var definition = entry.Definition;
+        var delay = definition.IsModeLike ? _options.ModeVerifyDelay : _options.VerifyDelay;
+        int attempts = definition.IsModeLike ? _options.ModeVerifyAttempts : _options.VerifyAttempts;
+        VcpReply? last = null;
+
+        for (int attempt = 0; attempt < attempts; attempt++)
+        {
+            if (!_options.Clock.Delay(delay, token))
+            {
+                // Shutting down: the write went out, there is nobody left to tell more.
+                return SetOutcome.Sent;
+            }
+
+            try
+            {
+                last = _channel.Get(definition.Code);
+            }
+            catch (DdcException)
+            {
+                last = null;
+            }
+
+            if (last is { } reply)
+            {
+                if (FeatureCatalog.Evaluate(definition, reply.Current, reply.Maximum) == FeatureAvailability.Locked)
+                {
+                    Resolve(entry, version, FeatureState.Locked, null, reply.Maximum);
+                    return SetOutcome.Locked;
+                }
+
+                if ((reply.Current & definition.ValueMask) == value)
+                {
+                    Resolve(entry, version, FeatureState.Confirmed, value, reply.Maximum);
+                    return SetOutcome.Applied;
+                }
+            }
+
+            lock (_gate)
+            {
+                // A newer value is waiting; no point insisting on this one.
+                if (entry.Version != version)
+                {
+                    break;
+                }
+            }
+        }
+
+        // What the monitor reports instead is the newest confirmed value; if unreadable, keep the previous one.
+        Resolve(entry, version, FeatureState.Failed, last?.Current & definition.ValueMask, last?.Maximum);
+        return SetOutcome.Failed;
+    }
+
+    /// <summary>
+    /// Records what is now known. The visible state changes only if no newer value has been requested since.
+    /// </summary>
+    private void Resolve(Entry entry, long version, FeatureState state, uint? confirmed, uint? maximum)
+    {
+        lock (_gate)
+        {
+            entry.ConfirmedValue = confirmed ?? entry.ConfirmedValue;
+            entry.Maximum = maximum ?? entry.Maximum;
+            if (entry.Version != version)
+            {
+                return;
+            }
+
+            entry.State = state;
+            entry.Value = entry.ConfirmedValue;
+        }
+
+        Raise(entry.Definition.Id);
+    }
+
+    private bool Refresh(CancellationToken token)
+    {
+        if (token.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        Discover();
+        bool anyRead = RefreshEntries(null, token);
+        lock (_gate)
+        {
+            // Without a capabilities string a feature exists only if its probe was answered.
+            if (_capabilities is null)
+            {
+                _entries.RemoveAll(e => e.State == FeatureState.Unknown);
+            }
+        }
+
+        return anyRead;
+    }
+
+    private void Discover()
+    {
+        lock (_gate)
+        {
+            if (_capabilities is not null)
+            {
+                return;
+            }
+        }
+
+        var capabilities = Usable(_options.CachedCapabilities);
+        try
+        {
+            capabilities ??= Usable(_channel.GetCapabilities());
+        }
+        catch (DdcException)
+        {
+            // Fall back to probing below; the next refresh tries the string again.
+        }
+
+        var supported = capabilities is null ? FeatureCatalog.Fallback : FeatureCatalog.Discover(capabilities, Id.IsAsus);
+
+        lock (_gate)
+        {
+            _capabilities = capabilities;
+            var previous = _entries.ToDictionary(e => e.Definition.Id);
+            _entries.Clear();
+            foreach (var feature in supported)
+            {
+                if (previous.TryGetValue(feature.Definition.Id, out var entry))
+                {
+                    entry.Options = feature.Options;
+                }
+                else
+                {
+                    entry = new Entry(feature.Definition, feature.Options);
+                }
+
+                _entries.Add(entry);
+            }
+        }
+    }
+
+    private static MonitorCapabilities? Usable(string? raw)
+    {
+        var parsed = CapabilitiesParser.Parse(raw);
+        return parsed.Codes.Count > 0 ? parsed : null;
+    }
+
+    private bool RefreshEntries(string? exceptId, CancellationToken token)
+    {
+        Entry[] entries;
+        lock (_gate)
+        {
+            entries = [.. _entries];
+        }
+
+        bool anyRead = false;
+        foreach (var entry in entries)
+        {
+            if (token.IsCancellationRequested)
+            {
+                break;
+            }
+
+            if (entry.Definition.Id != exceptId)
+            {
+                anyRead |= ReadEntry(entry);
+            }
+        }
+
+        return anyRead;
+    }
+
+    private bool ReadEntry(Entry entry)
+    {
+        long version;
+        lock (_gate)
+        {
+            version = entry.Version;
+        }
+
+        VcpReply? reply = null;
+        try
+        {
+            reply = _channel.Get(entry.Definition.Code);
+        }
+        catch (DdcException)
+        {
+            // Reported through the feature state.
+        }
+
+        lock (_gate)
+        {
+            // A read must never overwrite a value the user has since requested.
+            if (entry.Version != version || entry.State == FeatureState.Pending)
+            {
+                return reply is not null;
+            }
+
+            var before = entry.Snapshot();
+            if (reply is not { } r)
+            {
+                entry.State = entry.ConfirmedValue is null ? FeatureState.Unknown : FeatureState.Failed;
+            }
+            else if (FeatureCatalog.Evaluate(entry.Definition, r.Current, r.Maximum) == FeatureAvailability.Locked)
+            {
+                entry.State = FeatureState.Locked;
+                entry.Maximum = r.Maximum;
+            }
+            else
+            {
+                entry.State = FeatureState.Confirmed;
+                entry.ConfirmedValue = r.Current & entry.Definition.ValueMask;
+                entry.Maximum = r.Maximum;
+            }
+
+            entry.Value = entry.ConfirmedValue;
+
+            // Announce newly discovered features even if unreadable, but not a probe nobody answered.
+            bool deadProbe = _capabilities is null && entry.State == FeatureState.Unknown;
+            if (deadProbe || (entry.Announced && entry.Snapshot() == before))
+            {
+                return reply is not null;
+            }
+
+            entry.Announced = true;
+        }
+
+        Raise(entry.Definition.Id);
+        return reply is not null;
+    }
+
+    private void Raise(string featureId)
+    {
+        if (ValueChanged is not { } handlers)
+        {
+            return;
+        }
+
+        var args = new FeatureValueChangedEventArgs(featureId);
+        foreach (var handler in handlers.GetInvocationList().Cast<EventHandler<FeatureValueChangedEventArgs>>())
+        {
+            try
+            {
+                handler(this, args);
+            }
+            catch (Exception)
+            {
+                // A faulty subscriber must not abort a write halfway or stop the others from hearing it.
+            }
+        }
+    }
+
+    private sealed class Entry(FeatureDefinition definition, IReadOnlyList<EnumOption> options)
+    {
+        public FeatureDefinition Definition { get; } = definition;
+
+        public IReadOnlyList<EnumOption> Options { get; set; } = options;
+
+        public FeatureState State { get; set; }
+
+        public uint? Value { get; set; }
+
+        public uint? ConfirmedValue { get; set; }
+
+        public uint? Maximum { get; set; }
+
+        /// <summary>Incremented by every accepted write request.</summary>
+        public long Version { get; set; }
+
+        /// <summary>The newest accepted write request.</summary>
+        public (uint Value, long Version, bool Confirmed) Latest { get; set; }
+
+        public bool Announced { get; set; }
+
+        public FeatureValue Snapshot() => new(Definition, Options, State, Value, Maximum);
+    }
+}
