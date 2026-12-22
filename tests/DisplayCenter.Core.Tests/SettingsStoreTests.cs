@@ -1,3 +1,4 @@
+using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.Core.Tests;
@@ -53,12 +54,15 @@ public sealed class SettingsStoreTests : IDisposable
             BrightnessOffsets = new Dictionary<string, int> { ["AUS2420|x"] = -10 },
             BrightnessStep = 5,
             ShowExperimental = true,
+            ShowHud = false,
+            Hotkeys = [new HotkeyEntry("brightness-up", "Ctrl+Alt+F9"), new HotkeyEntry("next-profile", null)],
         };
 
         Assert.True(store.Save(saved));
         var loaded = store.Load();
 
-        Assert.Equal(saved with { BrightnessOffsets = loaded.BrightnessOffsets }, loaded);
+        Assert.Equal(saved with { BrightnessOffsets = loaded.BrightnessOffsets, Hotkeys = loaded.Hotkeys }, loaded);
+        Assert.Equal(saved.Hotkeys, loaded.Hotkeys);
         Assert.Equal(-10, loaded.BrightnessOffsets["AUS2420|x"]);
         Assert.Equal([File_], Directory.GetFiles(_directory));
         Assert.Contains("\"language\": \"tr\"", File.ReadAllText(File_), StringComparison.Ordinal);

@@ -115,6 +115,12 @@ public sealed record MonitorSessionOptions
     /// <summary>A previously saved capabilities string; skips the slow and fragile read.</summary>
     public string? CachedCapabilities { get; init; }
 
+    /// <summary>
+    /// Read the capabilities string from the monitor even though one is cached; the cached one is used only if
+    /// that fails. For a scan the user asked for.
+    /// </summary>
+    public bool RereadCapabilities { get; init; }
+
     public TimeSpan VerifyDelay { get; init; } = TimeSpan.FromMilliseconds(100);
 
     public int VerifyAttempts { get; init; } = 2;

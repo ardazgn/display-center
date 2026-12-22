@@ -383,15 +383,8 @@ public sealed class MonitorSession : IDisposable
             }
         }
 
-        var capabilities = Usable(_options.CachedCapabilities);
-        try
-        {
-            capabilities ??= Usable(_channel.GetCapabilities());
-        }
-        catch (DdcException)
-        {
-            // Fall back to probing below; the next refresh tries the string again.
-        }
+        var cached = Usable(_options.CachedCapabilities);
+        var capabilities = _options.RereadCapabilities ? ReadCapabilities() ?? cached : cached ?? ReadCapabilities();
 
         var supported = capabilities is null ? FeatureCatalog.Fallback : FeatureCatalog.Discover(capabilities, IsAsus, Id.Model);
 
@@ -417,6 +410,19 @@ public sealed class MonitorSession : IDisposable
 
                 _entries.Add(entry);
             }
+        }
+    }
+
+    private MonitorCapabilities? ReadCapabilities()
+    {
+        try
+        {
+            return Usable(_channel.GetCapabilities());
+        }
+        catch (DdcException)
+        {
+            // Fall back to the cache or to probing; the next refresh tries the string again.
+            return null;
         }
     }
 

@@ -28,6 +28,9 @@ public sealed partial class WindowsKeyboardLayouts : IKeyboardLayouts
 
     internal WindowsKeyboardLayouts(Func<nint[]> layouts) => _layouts = layouts;
 
+    /// <summary>Changes when the user adds or removes a keyboard layout.</summary>
+    public static string Signature() => string.Join(',', Installed().Order());
+
     /// <summary>Handles of the layouts loaded for this user.</summary>
     internal static nint[] Installed()
     {

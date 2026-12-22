@@ -1,3 +1,5 @@
+using DisplayCenter.Core.Hotkeys;
+
 namespace DisplayCenter.Core.Settings;
 
 public enum LanguageChoice
@@ -36,6 +38,12 @@ public sealed record AppSettings
     /// <summary>Offer manufacturer features nobody has verified on the model.</summary>
     public bool ShowExperimental { get; init; }
 
+    /// <summary>A small confirmation on screen after a hotkey.</summary>
+    public bool ShowHud { get; init; } = true;
+
+    /// <summary>The user's hotkey assignments; empty means the defaults. See <see cref="HotkeyMap"/>.</summary>
+    public IReadOnlyList<HotkeyEntry> Hotkeys { get; init; } = [];
+
     /// <summary>The same settings with every value forced into its valid range.</summary>
     public AppSettings Normalized() => this with
     {
@@ -44,5 +52,6 @@ public sealed record AppSettings
         BrightnessStep = Math.Clamp(BrightnessStep, MinimumBrightnessStep, MaximumBrightnessStep),
         BrightnessOffsets = (BrightnessOffsets ?? new Dictionary<string, int>())
             .ToDictionary(p => p.Key, p => Math.Clamp(p.Value, -100, 100)),
+        Hotkeys = [.. (Hotkeys ?? []).Where(h => h is { Action: not null })],
     };
 }
