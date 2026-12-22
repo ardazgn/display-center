@@ -18,6 +18,8 @@ internal sealed partial class SystemMessageWindow : IHotkeyRegistrar, IDisposabl
     private const int Hotkey = 0x0312;
     private const int ResumeAutomatic = 0x12;
     private const int ResumeSuspend = 0x07;
+    private const int Suspend = 0x04;
+    private const int TimeChange = 0x001E;
     private const int DeviceArrival = 0x8000;
     private const int DeviceRemoveComplete = 0x8004;
     private const int SessionUnlock = 0x8;
@@ -52,6 +54,12 @@ internal sealed partial class SystemMessageWindow : IHotkeyRegistrar, IDisposabl
 
     public event Action<RescanReason>? RescanNeeded;
 
+    /// <summary>The PC is about to sleep.</summary>
+    public event Action? Suspending;
+
+    /// <summary>The clock was set, or the time zone or daylight saving changed.</summary>
+    public event Action? TimeChanged;
+
     public bool Register(int id, HotkeyGesture gesture, bool repeats) => RegisterHotKey(
         _source.Handle, id, (uint)gesture.Modifiers | (repeats ? 0 : NoRepeat), (uint)gesture.VirtualKey);
 
@@ -82,6 +90,12 @@ internal sealed partial class SystemMessageWindow : IHotkeyRegistrar, IDisposabl
                 break;
             case DeviceChange when wParam is DeviceArrival or DeviceRemoveComplete:
                 RescanNeeded?.Invoke(RescanReason.DeviceChange);
+                break;
+            case TimeChange:
+                TimeChanged?.Invoke();
+                break;
+            case PowerBroadcast when wParam == Suspend:
+                Suspending?.Invoke();
                 break;
             case PowerBroadcast when wParam is ResumeAutomatic or ResumeSuspend:
                 RescanNeeded?.Invoke(RescanReason.Resume);

@@ -9,6 +9,8 @@ internal sealed record AppPaths(string Root)
 
     public string Profiles => Path.Combine(Root, "profiles.json");
 
+    public string Schedule => Path.Combine(Root, "schedule.json");
+
     public string Capabilities => Path.Combine(Root, "caps");
 
     public string Log => Path.Combine(Root, "log.txt");

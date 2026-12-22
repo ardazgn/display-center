@@ -337,4 +337,51 @@ Grup üyeleri tüm bilgisayarın performans verilerini ve olay izlerini okuyabil
 Geri almak için yönetici olarak açılmış bir terminalde şunu çalıştır:
 {0}</value></data>
   <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Devam et</value></data>
+  <data name="Nav.Schedule" xml:space="preserve"><value>Zamanlama</value></data>
+  <data name="Tray.Pause" xml:space="preserve"><value>Yarına kadar duraklat</value></data>
+  <data name="Schedule.New" xml:space="preserve"><value>Yeni kayıt</value></data>
+  <data name="Schedule.NewTitle" xml:space="preserve"><value>Yeni kayıt</value></data>
+  <data name="Schedule.EditTitle" xml:space="preserve"><value>Kaydı düzenle</value></data>
+  <data name="Schedule.EditHelp" xml:space="preserve"><value>Kaydetmek monitörlerde bir şey değiştirmez. Kayıt, sıradaki saatinde çalışır.</value></data>
+  <data name="Schedule.EmptyTitle" xml:space="preserve"><value>Henüz kayıt yok</value></data>
+  <data name="Schedule.EmptyBody" xml:space="preserve"><value>Belirlediğin saatlerde parlaklığı kıs ya da mavi ışık filtresini aç. Bir örnekle başlayıp değiştirebilirsin; zamanlamayı açana kadar hiçbir şey uygulanmaz.</value></data>
+  <data name="Schedule.Example" xml:space="preserve"><value>Gündüz ve gece örneği oluştur</value></data>
+  <data name="Schedule.Day" xml:space="preserve"><value>Gündüz</value></data>
+  <data name="Schedule.Night" xml:space="preserve"><value>Gece</value></data>
+  <data name="Schedule.Run" xml:space="preserve"><value>Zamanlamayı çalıştır</value></data>
+  <data name="Schedule.RunHelp" xml:space="preserve"><value>Zamanlamayı ya da bir kaydı açtığında, o an geçerli olan kayıt uygulanır. Elle yaptığın değişiklikler sıradaki kayda kadar kalır.</value></data>
+  <data name="Schedule.Off" xml:space="preserve"><value>Zamanlama kapalı.</value></data>
+  <data name="Schedule.Next" xml:space="preserve"><value>Sıradaki: {0}</value></data>
+  <data name="Schedule.NothingNext" xml:space="preserve"><value>Planlanmış bir şey yok.</value></data>
+  <data name="Schedule.Paused" xml:space="preserve"><value>Yarına kadar duraklatıldı. {0}</value></data>
+  <data name="Schedule.Resume" xml:space="preserve"><value>Şimdi sürdür</value></data>
+  <data name="Schedule.TryNow" xml:space="preserve"><value>Şimdi uygula</value></data>
+  <data name="Schedule.TryNamed" xml:space="preserve"><value>{0} kaydını şimdi uygula</value></data>
+  <data name="Schedule.OnNamed" xml:space="preserve"><value>{0} açık</value></data>
+  <data name="Schedule.DeleteBody" xml:space="preserve"><value>Kayıt silinir. Monitörler olduğu gibi kalır.</value></data>
+  <data name="Schedule.Time" xml:space="preserve"><value>Saat</value></data>
+  <data name="Schedule.Name" xml:space="preserve"><value>Ad (isteğe bağlı)</value></data>
+  <data name="Schedule.Days" xml:space="preserve"><value>Günler</value></data>
+  <data name="Schedule.EveryDay" xml:space="preserve"><value>Her gün</value></data>
+  <data name="Schedule.Does" xml:space="preserve"><value>O saatte</value></data>
+  <data name="Schedule.ActionValues" xml:space="preserve"><value>Parlaklık ve mavi ışık ayarla</value></data>
+  <data name="Schedule.ActionProfile" xml:space="preserve"><value>Profil uygula</value></data>
+  <data name="Schedule.Profile" xml:space="preserve"><value>Profil</value></data>
+  <data name="Schedule.NoProfiles" xml:space="preserve"><value>Henüz profil yok. Profiller sayfasından bir tane oluştur.</value></data>
+  <data name="Schedule.BlueLightHelp" xml:space="preserve"><value>Filtresi olmayan monitörlerde yalnızca parlaklık değişir.</value></data>
+  <data name="Schedule.BlueLightNone" xml:space="preserve"><value>Şu an bağlı hiçbir monitörde bu filtre yok.</value></data>
+  <data name="Schedule.ApplyProfile" xml:space="preserve"><value>{0} profilini uygula</value></data>
+  <data name="Schedule.ProfileGone" xml:space="preserve"><value>Silinmiş bir profili uygula</value></data>
+  <data name="Schedule.Attention" xml:space="preserve"><value>Bakman gerekiyor: profil silinmiş, bu kayıt hiçbir şey yapmıyor. Düzenleyip başka bir profil seç.</value></data>
+  <data name="Schedule.Brightness" xml:space="preserve"><value>parlaklık {0}</value></data>
+  <data name="Schedule.BlueLight" xml:space="preserve"><value>mavi ışık {0}</value></data>
+  <data name="Schedule.BlueLightOff" xml:space="preserve"><value>mavi ışık kapalı</value></data>
+  <data name="Schedule.BadTime" xml:space="preserve"><value>Saati 21:00 gibi yaz.</value></data>
+  <data name="Schedule.Error.NoAction" xml:space="preserve"><value>Yapılacak en az bir şey seç.</value></data>
+  <data name="Schedule.Error.NoDays" xml:space="preserve"><value>En az bir gün seç.</value></data>
+  <data name="Schedule.Error.NoMonitor" xml:space="preserve"><value>En az bir monitör seç.</value></data>
+  <data name="Schedule.Error.SameTime" xml:space="preserve"><value>Bu günlerden bazılarında aynı saatte çalışan başka bir kayıt var.</value></data>
+  <data name="Schedule.Error.NotSaved" xml:space="preserve"><value>Zamanlama dosyası yazılamadı.</value></data>
+  <data name="Schedule.SaveFailed" xml:space="preserve"><value>Zamanlama dosyası yazılamadı.</value></data>
+  <data name="Schedule.NothingToChange" xml:space="preserve"><value>Şu an değiştirilecek monitör yok.</value></data>
 </root>

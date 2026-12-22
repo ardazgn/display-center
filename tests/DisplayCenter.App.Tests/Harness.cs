@@ -3,6 +3,7 @@ using DisplayCenter.App.ViewModels;
 using DisplayCenter.Core.Tests;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Scheduling;
 using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
 using DisplayCenter.Core.Timing;
@@ -39,6 +40,32 @@ internal sealed class InstantClock : IClock
         Interlocked.Add(ref _now, duration.Ticks);
         return !cancellationToken.IsCancellationRequested;
     }
+}
+
+/// <summary>A wall clock and time zone a test sets. It starts on a Tuesday at noon, UTC.</summary>
+internal sealed class FakeTime : TimeProvider
+{
+    public DateTimeOffset Utc { get; set; } = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
+
+    public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
+
+    public override DateTimeOffset GetUtcNow() => Utc;
+
+    public override TimeZoneInfo LocalTimeZone => Zone;
+}
+
+/// <summary>Remembers the one tick asked for; a test decides when it happens.</summary>
+internal sealed class FakeTicker : ITickScheduler
+{
+    public TimeSpan? Waiting { get; private set; }
+
+    private Action? _tick;
+
+    public void Schedule(TimeSpan delay, Action tick) => (Waiting, _tick) = (delay, tick);
+
+    public void Cancel() => (Waiting, _tick) = (null, null);
+
+    public void Tick() => _tick?.Invoke();
 }
 
 internal sealed class FakeProbe : IProcessProbe
@@ -155,7 +182,9 @@ internal sealed class Harness : IDisposable
             Log.None,
             new ProfileApplierOptions { Clock = new InstantClock() });
         Hotkeys = new HotkeyService(Registrar, Layouts, Settings, Log.None);
-        Model = new AppModel(Context, Profiles, Hotkeys, new StartupService(RunRegistry, ExePath, Log.None));
+        Schedule = new ScheduleService(ScheduleStore(), Service, Profiles, ui ?? Ui, Ticker, Wall, Log.None);
+        Model = new AppModel(
+            Context, Profiles, Hotkeys, new StartupService(RunRegistry, ExePath, Log.None), Schedule);
         Monitors = Model.Monitors;
         Flyout = Model.Flyout;
         Main = Model.Main;
@@ -168,6 +197,15 @@ internal sealed class Harness : IDisposable
 
     /// <summary>Time as the view models see it: it passes only when a test says so.</summary>
     public InstantClock Time { get; } = new();
+
+    /// <summary>The wall clock of the schedule.</summary>
+    public FakeTime Wall { get; } = new();
+
+    public FakeTicker Ticker { get; } = new();
+
+    public ScheduleService Schedule { get; }
+
+    public ScheduleStore ScheduleStore() => new(Path.Combine(_directory, "schedule.json"));
 
     public AppModel Model { get; }
 
@@ -238,6 +276,7 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
+        Schedule.Dispose();
         Hotkeys.Dispose();
         Service.Dispose();
         Settings.Dispose();

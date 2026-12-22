@@ -337,4 +337,51 @@ Members of the group can read performance data and event traces of the whole PC.
 To undo it, run this in a terminal opened as administrator:
 {0}</value></data>
   <data name="Tools.Fps.ConfirmAction" xml:space="preserve"><value>Continue</value></data>
+  <data name="Nav.Schedule" xml:space="preserve"><value>Schedule</value></data>
+  <data name="Tray.Pause" xml:space="preserve"><value>Pause until tomorrow</value></data>
+  <data name="Schedule.New" xml:space="preserve"><value>New entry</value></data>
+  <data name="Schedule.NewTitle" xml:space="preserve"><value>New entry</value></data>
+  <data name="Schedule.EditTitle" xml:space="preserve"><value>Edit entry</value></data>
+  <data name="Schedule.EditHelp" xml:space="preserve"><value>Saving changes nothing on the monitors. The entry runs at its next time.</value></data>
+  <data name="Schedule.EmptyTitle" xml:space="preserve"><value>No entries yet</value></data>
+  <data name="Schedule.EmptyBody" xml:space="preserve"><value>Lower the brightness or turn on the blue light filter at set times. Start with an example and change it; nothing is applied until you turn the schedule on.</value></data>
+  <data name="Schedule.Example" xml:space="preserve"><value>Create a day and night example</value></data>
+  <data name="Schedule.Day" xml:space="preserve"><value>Day</value></data>
+  <data name="Schedule.Night" xml:space="preserve"><value>Night</value></data>
+  <data name="Schedule.Run" xml:space="preserve"><value>Run the schedule</value></data>
+  <data name="Schedule.RunHelp" xml:space="preserve"><value>Turning the schedule or an entry on applies the entry in force now. Changes you make by hand stay until the next entry.</value></data>
+  <data name="Schedule.Off" xml:space="preserve"><value>The schedule is off.</value></data>
+  <data name="Schedule.Next" xml:space="preserve"><value>Next: {0}</value></data>
+  <data name="Schedule.NothingNext" xml:space="preserve"><value>Nothing is scheduled.</value></data>
+  <data name="Schedule.Paused" xml:space="preserve"><value>Paused until tomorrow. {0}</value></data>
+  <data name="Schedule.Resume" xml:space="preserve"><value>Resume now</value></data>
+  <data name="Schedule.TryNow" xml:space="preserve"><value>Try now</value></data>
+  <data name="Schedule.TryNamed" xml:space="preserve"><value>Try {0} now</value></data>
+  <data name="Schedule.OnNamed" xml:space="preserve"><value>{0} is on</value></data>
+  <data name="Schedule.DeleteBody" xml:space="preserve"><value>The entry is removed. The monitors stay as they are.</value></data>
+  <data name="Schedule.Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Schedule.Name" xml:space="preserve"><value>Name (optional)</value></data>
+  <data name="Schedule.Days" xml:space="preserve"><value>Days</value></data>
+  <data name="Schedule.EveryDay" xml:space="preserve"><value>Every day</value></data>
+  <data name="Schedule.Does" xml:space="preserve"><value>At that time</value></data>
+  <data name="Schedule.ActionValues" xml:space="preserve"><value>Set brightness and blue light</value></data>
+  <data name="Schedule.ActionProfile" xml:space="preserve"><value>Apply a profile</value></data>
+  <data name="Schedule.Profile" xml:space="preserve"><value>Profile</value></data>
+  <data name="Schedule.NoProfiles" xml:space="preserve"><value>There is no profile yet. Make one on the Profiles page.</value></data>
+  <data name="Schedule.BlueLightHelp" xml:space="preserve"><value>Monitors without the filter just get the brightness.</value></data>
+  <data name="Schedule.BlueLightNone" xml:space="preserve"><value>No connected monitor offers the filter right now.</value></data>
+  <data name="Schedule.ApplyProfile" xml:space="preserve"><value>Apply profile {0}</value></data>
+  <data name="Schedule.ProfileGone" xml:space="preserve"><value>Apply a profile that was deleted</value></data>
+  <data name="Schedule.Attention" xml:space="preserve"><value>Needs attention: the profile is gone, so this does nothing. Edit it and choose another.</value></data>
+  <data name="Schedule.Brightness" xml:space="preserve"><value>brightness {0}</value></data>
+  <data name="Schedule.BlueLight" xml:space="preserve"><value>blue light {0}</value></data>
+  <data name="Schedule.BlueLightOff" xml:space="preserve"><value>blue light off</value></data>
+  <data name="Schedule.BadTime" xml:space="preserve"><value>Write the time like 21:00.</value></data>
+  <data name="Schedule.Error.NoAction" xml:space="preserve"><value>Choose at least one thing to do.</value></data>
+  <data name="Schedule.Error.NoDays" xml:space="preserve"><value>Choose at least one day.</value></data>
+  <data name="Schedule.Error.NoMonitor" xml:space="preserve"><value>Choose at least one monitor.</value></data>
+  <data name="Schedule.Error.SameTime" xml:space="preserve"><value>Another entry already runs at this time on some of these days.</value></data>
+  <data name="Schedule.Error.NotSaved" xml:space="preserve"><value>The schedule file could not be written.</value></data>
+  <data name="Schedule.SaveFailed" xml:space="preserve"><value>The schedule file could not be written.</value></data>
+  <data name="Schedule.NothingToChange" xml:space="preserve"><value>There is no monitor to change right now.</value></data>
 </root>

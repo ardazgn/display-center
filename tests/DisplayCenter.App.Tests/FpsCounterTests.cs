@@ -316,7 +316,7 @@ public sealed class FpsCounterTests
     public async Task Allow_asks_first_and_only_a_yes_grants()
     {
         using var s = new Setup();
-        var main = new MainViewModel(s.H.Model.Monitors, s.H.Model.Settings, s.H.Model.Profiles, s.Tools);
+        var main = new MainViewModel(s.H.Model.Monitors, s.H.Model.Settings, s.H.Model.Profiles, s.H.Model.Schedule, s.Tools);
         await s.CheckAccess();
 
         s.Fps.AllowCommand.Execute(null);

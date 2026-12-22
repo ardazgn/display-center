@@ -10,6 +10,7 @@ internal sealed class AppModel
         ProfileService profiles,
         HotkeyService hotkeys,
         StartupService startup,
+        ScheduleService schedule,
         OverlayServices? overlay = null)
     {
         Monitors = new MonitorsViewModel(context);
@@ -17,8 +18,9 @@ internal sealed class AppModel
         Profiles = new ProfilesViewModel(context, profiles, Monitors, hotkeys, Shortcuts);
         Settings = new SettingsViewModel(context, startup, Shortcuts);
         Tools = new ScreenToolsViewModel(context, Shortcuts, overlay ?? OverlayServices.None);
+        Schedule = new ScheduleViewModel(schedule, profiles, Monitors);
         Flyout = new FlyoutViewModel(Monitors, Profiles);
-        Main = new MainViewModel(Monitors, Settings, Profiles, Tools);
+        Main = new MainViewModel(Monitors, Settings, Profiles, Schedule, Tools);
         Prompt = new PromptViewModel(Monitors);
     }
 
@@ -31,6 +33,8 @@ internal sealed class AppModel
     public SettingsViewModel Settings { get; }
 
     public ScreenToolsViewModel Tools { get; }
+
+    public ScheduleViewModel Schedule { get; }
 
     public FlyoutViewModel Flyout { get; }
 

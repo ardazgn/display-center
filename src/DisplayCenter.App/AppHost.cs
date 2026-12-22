@@ -9,6 +9,7 @@ using DisplayCenter.App.Views;
 using DisplayCenter.Core.Capabilities;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Scheduling;
 using DisplayCenter.Core.Settings;
 using Microsoft.Win32;
 
@@ -28,6 +29,7 @@ internal sealed class AppHost : IDisposable
     private readonly ThemeManager _theme;
     private readonly ProfileService _profiles;
     private readonly StartupService _startup;
+    private readonly ScheduleService _schedule;
     private readonly AppModel _model;
     private readonly AppPaths _paths;
     private readonly FlyoutToggle _toggle = new(() => Environment.TickCount64);
@@ -70,8 +72,11 @@ internal sealed class AppHost : IDisposable
         _startup = new StartupService(demo ? null : new WindowsRunRegistry(), Environment.ProcessPath, log);
         _messages = new SystemMessageWindow();
         _hotkeys = new HotkeyService(_messages, new WindowsKeyboardLayouts(), _settings, log);
+        _schedule = new ScheduleService(
+            new ScheduleStore(paths.Schedule), _monitors, _profiles, ui,
+            new DispatcherTickScheduler(), TimeProvider.System, log);
         _model = new AppModel(
-            context, _profiles, _hotkeys, _startup,
+            context, _profiles, _hotkeys, _startup, _schedule,
             OverlayServices.Windows(FrameServices.Windows(ui, log, demo)));
         _settings.Changed += OnSettingsChanged;
     }
@@ -82,7 +87,9 @@ internal sealed class AppHost : IDisposable
         _tray = new TrayIcon(
             _theme,
             TrayProfiles,
-            () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible, _model.Tools.Fps.IsOn));
+            () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible, _model.Tools.Fps.IsOn),
+            TraySchedule);
+        _tray.PauseRequested += (_, paused) => _schedule.SetPaused(paused);
         _tray.FpsRequested += (_, _) => _model.Tools.Fps.Toggle();
         _tray.CrosshairRequested += (_, _) => _model.Tools.Crosshair.Toggle();
         _tray.TimerRequested += (_, _) => _model.Tools.Timer.ToggleVisible();
@@ -100,6 +107,7 @@ internal sealed class AppHost : IDisposable
         _profiles.Applied += OnProfileApplied;
 
         _model.Monitors.CheckForConflicts();
+        _schedule.Start();
         _ = _monitors.RescanAsync();
         _lastRefresh = Environment.TickCount64;
         if (showWindow)
@@ -115,6 +123,7 @@ internal sealed class AppHost : IDisposable
         _overlays?.Dispose();
         _model.Tools.Dispose();
         _rescans?.Dispose();
+        _schedule.Dispose();
         _hotkeys?.Dispose();
         _messages?.Dispose();
         _tray?.Dispose();
@@ -172,6 +181,13 @@ internal sealed class AppHost : IDisposable
     private void StartHotkeys()
     {
         var hud = new LazyHud(() => _hud ??= new HudWindow());
+        _model.Schedule.Announced += (_, content) =>
+        {
+            if (_settings.Current.ShowHud)
+            {
+                hud.Show(content);
+            }
+        };
         var router = new HotkeyRouter(
             _model.Monitors, _model.Profiles, _profiles, _settings, _model.Prompt, hud, ToggleFlyout, _model.Tools);
         _model.Prompt.PropertyChanged += (_, e) =>
@@ -211,7 +227,29 @@ internal sealed class AppHost : IDisposable
             keepTrying => _application.Dispatcher.InvokeAsync(
                 () => _monitors.RescanAsync(keepTrying: keepTrying)).Task.Unwrap(),
             _log);
-        _messages!.RescanNeeded += reason => _rescans.Notify(reason);
+        _messages!.RescanNeeded += reason =>
+        {
+            // Monitors answer late after sleep: the schedule waits until they have been read again.
+            if (reason is RescanReason.Resume or RescanReason.Unlock)
+            {
+                _schedule.Hold();
+            }
+
+            _rescans.Notify(reason);
+        };
+        _messages.Suspending += _schedule.Hold;
+        _messages.TimeChanged += _schedule.Check;
+        _rescans.Settled += () => _application.Dispatcher.BeginInvoke(_schedule.Release);
+    }
+
+    private (string Next, bool Paused)? TraySchedule()
+    {
+        if (!_model.Schedule.IsOn || !_schedule.Data.Entries.Any(e => e.Enabled))
+        {
+            return null;
+        }
+
+        return (_model.Schedule.NextText() ?? Localizer.Instance["Schedule.NothingNext"], _model.Schedule.IsPaused);
     }
 
     private List<TrayProfile> TrayProfiles()

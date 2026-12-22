@@ -20,6 +20,10 @@ These are rendered by the app's demo mode with simulated monitors, not captured 
 |---|---|
 | ![Dialog asking to confirm switching the input source](docs/images/input-confirmation.png) | ![ASUS settings of the VG27VQM: picture mode, filters, overdrive, crosshair, timer and FPS counter](docs/images/asus.png) |
 
+| Schedule |
+|---|
+| ![Schedule page with a day entry at 08:00 and a night entry at 21:00, each with its brightness and blue light level](docs/images/schedule.png) |
+
 | Screen tools: the FPS counter |
 |---|
 | ![Screen tools page showing the FPS counter card with a preview and its settings](docs/images/screen-tools.png) |
@@ -45,6 +49,20 @@ These use the standard DDC/CI codes, so they are not tied to a brand. Each one a
 A profile is a named set of settings, such as brightness and color temperature for the night. A new profile starts from what the monitors are set to now; you tick what it should change. Brightness, contrast and color temperature are ticked to begin with, and so is GameVisual mode where the app offers it, because a monitor's picture mode affects the other settings. A profile never contains the input source.
 
 Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
+
+### Schedule
+
+Lower the brightness or turn on the blue light filter at set times. Each entry has a time, weekdays, and either a brightness and a blue light filter level (one of them is enough) or a profile to apply, for all monitors or chosen ones. **Create a day and night example** on the empty page gives two entries to edit; nothing is applied until you turn the schedule on.
+
+- An entry holds until the next one and is applied **once**, at its time. What you change by hand afterwards stays until the next entry.
+- If the time passed while the app was closed or the PC was asleep or off, only the newest missed entry is applied, once, after the monitors have been read. A monitor that was not connected or not answering gets the entry in force when it comes back.
+- Turning the schedule or an entry on applies the entry in force now. Adding and editing entries change nothing; **Try now** does.
+- Times are local wall clock time. A time that daylight saving skips runs right after the jump; one that happens twice runs once.
+- Only settings that differ are written, and they are read back. Inputs, power and resets cannot be scheduled. The blue light filter is set only where the app offers it; other monitors just get the brightness.
+- The tray menu shows the next entry and has **Pause until tomorrow**; entries that fall in the pause are skipped.
+- The app has to be running, so turn on **Start with Windows** if you rely on it. It does not wake the PC.
+
+The schedule has only been tried against simulated monitors and a simulated clock.
 
 ### Screen tools
 
@@ -223,10 +241,11 @@ Your files are in `%APPDATA%\DisplayCenter`:
 
 - `settings.json`: your settings, including hotkeys. Linked brightness and input hotkeys identify monitors by model and serial number (or Windows device path); a screen tool put on a particular monitor stores that monitor's Windows device path.
 - `profiles.json`: your profiles. **It contains the serial numbers (or device paths) of your monitors.**
+- `schedule.json`: your schedule and which entry was applied last. It also contains serial numbers or device paths.
 - `caps\`: the capabilities string of each monitor model.
 - `log.txt`: a small log. Monitors appear in it by model only.
 
-Remove the serial numbers before you share `settings.json`, `profiles.json` or the `.bak` copies the app makes of a damaged one.
+Remove the serial numbers before you share `settings.json`, `profiles.json`, `schedule.json` or the `.bak` copies the app makes of a damaged one.
 
 Outside that folder:
 

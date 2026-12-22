@@ -134,6 +134,10 @@
             <v:ProfilesView />
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:ScheduleViewModel}">
+            <v:ScheduleView />
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type vm:ScreenToolsViewModel}">
             <v:ScreenToolsView />
         </DataTemplate>
@@ -239,6 +243,13 @@
                                 <TextBlock Style="{StaticResource IconText}" Text="&#xE728;" FontSize="16" Margin="0,0,10,0"
                                            Foreground="{DynamicResource TextBrush}" />
                                 <TextBlock Text="{l:Loc Nav.Profiles}" />
+                            </StackPanel>
+                        </ListBoxItem>
+                        <ListBoxItem x:Name="ScheduleItem" AutomationProperties.Name="{l:Loc Nav.Schedule}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource IconText}" Text="&#xE823;" FontSize="16" Margin="0,0,10,0"
+                                           Foreground="{DynamicResource TextBrush}" />
+                                <TextBlock Text="{l:Loc Nav.Schedule}" />
                             </StackPanel>
                         </ListBoxItem>
                         <ListBoxItem x:Name="ToolsItem" AutomationProperties.Name="{l:Loc Nav.Tools}">

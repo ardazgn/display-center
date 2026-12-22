@@ -141,12 +141,19 @@ internal sealed class MainViewModel : ShellViewModel
         MonitorsViewModel monitors,
         SettingsViewModel settings,
         ProfilesViewModel profiles,
+        ScheduleViewModel schedule,
         ScreenToolsViewModel tools)
         : base(monitors)
     {
         Settings = settings;
         Profiles = profiles;
+        Schedule = schedule;
         Tools = tools;
+        schedule.DeleteRequested += (_, item) => Ask(
+            () => Localizer.Instance.Format("Profiles.DeleteTitle", item.Label),
+            () => Localizer.Instance["Schedule.DeleteBody"],
+            () => Localizer.Instance["Profiles.Delete"],
+            () => schedule.Delete(item.Id));
         profiles.DeleteRequested += (_, item) => Ask(
             () => Localizer.Instance.Format("Profiles.DeleteTitle", item.Name),
             () => Localizer.Instance["Profiles.DeleteBody"],
@@ -165,9 +172,14 @@ internal sealed class MainViewModel : ShellViewModel
 
     public ProfilesViewModel Profiles { get; }
 
+    public ScheduleViewModel Schedule { get; }
+
     public ScreenToolsViewModel Tools { get; }
 
-    /// <summary>A <see cref="MonitorViewModel"/>, <see cref="Profiles"/>, <see cref="Tools"/> or <see cref="Settings"/>.</summary>
+    /// <summary>
+    /// A <see cref="MonitorViewModel"/>, <see cref="Profiles"/>, <see cref="Schedule"/>, <see cref="Tools"/> or
+    /// <see cref="Settings"/>.
+    /// </summary>
     public object? Page
     {
         get => _page;
@@ -196,6 +208,7 @@ internal sealed class MainViewModel : ShellViewModel
                 OnPropertyChanged(nameof(SelectedMonitor));
                 OnPropertyChanged(nameof(IsSettings));
                 OnPropertyChanged(nameof(IsProfiles));
+                OnPropertyChanged(nameof(IsSchedule));
                 OnPropertyChanged(nameof(IsTools));
                 OnPropertyChanged(nameof(IsMonitorPage));
             }
@@ -212,13 +225,17 @@ internal sealed class MainViewModel : ShellViewModel
 
     public bool IsProfiles => Page is ProfilesViewModel;
 
+    public bool IsSchedule => Page is ScheduleViewModel;
+
     public bool IsTools => Page is ScreenToolsViewModel;
 
-    public bool IsMonitorPage => !IsSettings && !IsProfiles && !IsTools;
+    public bool IsMonitorPage => !IsSettings && !IsProfiles && !IsSchedule && !IsTools;
 
     public void ShowSettings() => Page = Settings;
 
     public void ShowProfiles() => Page = Profiles;
+
+    public void ShowSchedule() => Page = Schedule;
 
     public void ShowTools() => Page = Tools;
 

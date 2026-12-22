@@ -35,14 +35,14 @@ internal partial class MainView : UserControl
     private void OnShellChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainViewModel.IsSettings) or nameof(MainViewModel.IsProfiles)
-            or nameof(MainViewModel.IsTools) or nameof(MainViewModel.Page) && Shell is { } shell)
+            or nameof(MainViewModel.IsSchedule) or nameof(MainViewModel.IsTools) or nameof(MainViewModel.Page) && Shell is { } shell)
         {
             SelectPage(shell);
         }
 
         // A new page starts at the top.
         if (e.PropertyName is nameof(MainViewModel.IsSettings) or nameof(MainViewModel.IsProfiles)
-            or nameof(MainViewModel.IsTools) or nameof(MainViewModel.SelectedMonitor))
+            or nameof(MainViewModel.IsSchedule) or nameof(MainViewModel.IsTools) or nameof(MainViewModel.SelectedMonitor))
         {
             PageScroller.ScrollToTop();
         }
@@ -52,6 +52,7 @@ internal partial class MainView : UserControl
     {
         SettingsItem.IsSelected = shell.IsSettings;
         ProfilesItem.IsSelected = shell.IsProfiles;
+        ScheduleItem.IsSelected = shell.IsSchedule;
         ToolsItem.IsSelected = shell.IsTools;
     }
 
@@ -64,6 +65,10 @@ internal partial class MainView : UserControl
         else if (ProfilesItem.IsSelected)
         {
             Shell?.ShowProfiles();
+        }
+        else if (ScheduleItem.IsSelected)
+        {
+            Shell?.ShowSchedule();
         }
         else if (ToolsItem.IsSelected)
         {

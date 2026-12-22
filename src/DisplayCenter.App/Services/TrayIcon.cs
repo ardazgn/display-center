@@ -24,10 +24,18 @@ internal sealed class TrayIcon : IDisposable
     private readonly Forms.ToolStripSeparator _profilesEnd = new();
     private readonly List<Forms.ToolStripMenuItem> _profileItems = [];
     private readonly Func<IReadOnlyList<TrayProfile>> _profiles;
+    private readonly Forms.ToolStripMenuItem _next = new() { Enabled = false };
+    private readonly Forms.ToolStripMenuItem _pause = new();
+    private readonly Forms.ToolStripSeparator _scheduleEnd = new();
+    private readonly Func<(string Next, bool Paused)?> _schedule;
 
     public TrayIcon(
-        ThemeManager theme, Func<IReadOnlyList<TrayProfile>> profiles, Func<(bool Crosshair, bool Timer, bool Fps)> tools)
+        ThemeManager theme,
+        Func<IReadOnlyList<TrayProfile>> profiles,
+        Func<(bool Crosshair, bool Timer, bool Fps)> tools,
+        Func<(string Next, bool Paused)?> schedule)
     {
+        _schedule = schedule;
         _tools = tools;
         _theme = theme;
         _profiles = profiles;
@@ -36,11 +44,12 @@ internal sealed class TrayIcon : IDisposable
         _menu.Opening += (_, _) =>
         {
             ListProfiles();
+            ShowSchedule();
             (_crosshair.Checked, _timer.Checked, _fps.Checked) = _tools();
         };
         _menu.Items.AddRange(
         [
-            _open, new Forms.ToolStripSeparator(), _profilesEnd,
+            _open, new Forms.ToolStripSeparator(), _next, _pause, _scheduleEnd, _profilesEnd,
             _crosshair, _timer, _fps, new Forms.ToolStripSeparator(), _rescan, _exit,
         ]);
         _crosshair.Click += (_, _) => CrosshairRequested?.Invoke(this, EventArgs.Empty);
@@ -49,6 +58,7 @@ internal sealed class TrayIcon : IDisposable
         _open.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
         _rescan.Click += (_, _) => RescanRequested?.Invoke(this, EventArgs.Empty);
         _exit.Click += (_, _) => ExitRequested?.Invoke(this, EventArgs.Empty);
+        _pause.Click += (_, _) => PauseRequested?.Invoke(this, !_pause.Checked);
         _icon = new Forms.NotifyIcon { Icon = LoadIcon(), ContextMenuStrip = _menu };
         _icon.MouseDown += (_, e) =>
         {
@@ -83,6 +93,9 @@ internal sealed class TrayIcon : IDisposable
 
     public event EventHandler? CrosshairRequested;
 
+    /// <summary>Pause the schedule until tomorrow, or with false, end the pause.</summary>
+    public event EventHandler<bool>? PauseRequested;
+
     /// <summary>Show or hide the timer.</summary>
     public event EventHandler? TimerRequested;
 
@@ -102,6 +115,18 @@ internal sealed class TrayIcon : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
         _menu.Dispose();
+    }
+
+    /// <summary>The next entry and the pause, only while the schedule is on.</summary>
+    private void ShowSchedule()
+    {
+        var state = _schedule();
+        _next.Visible = _pause.Visible = _scheduleEnd.Visible = state is not null;
+        if (state is { } s)
+        {
+            _next.Text = s.Next.Replace("&", "&&", StringComparison.Ordinal);
+            _pause.Checked = s.Paused;
+        }
     }
 
     /// <summary>The profiles sit between their two separators, the one in use with a check mark.</summary>
@@ -152,6 +177,7 @@ internal sealed class TrayIcon : IDisposable
         _crosshair.Text = text["Tray.Crosshair"];
         _timer.Text = text["Tray.Timer"];
         _fps.Text = text["Tray.Fps"];
+        _pause.Text = text["Tray.Pause"];
         _icon.Text = text["Tray.Tooltip"];
     }
 
@@ -160,7 +186,7 @@ internal sealed class TrayIcon : IDisposable
         bool dark = _theme.IsDark && !SystemParameters.HighContrast;
         _menu.Renderer = dark ? new DarkRenderer() : new Forms.ToolStripProfessionalRenderer();
         var text = dark ? Color.FromArgb(0xF4, 0xF1, 0xEA) : System.Drawing.SystemColors.ControlText;
-        foreach (var item in new[] { _open, _crosshair, _timer, _fps, _rescan, _exit })
+        foreach (var item in new[] { _open, _next, _pause, _crosshair, _timer, _fps, _rescan, _exit })
         {
             item.ForeColor = text;
         }

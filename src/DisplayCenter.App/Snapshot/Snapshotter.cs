@@ -16,6 +16,7 @@ using DisplayCenter.Core.Frames;
 using DisplayCenter.Core.Hotkeys;
 using DisplayCenter.Core.Overlay;
 using DisplayCenter.Core.Profiles;
+using DisplayCenter.Core.Scheduling;
 using DisplayCenter.Core.Sessions;
 using DisplayCenter.Core.Settings;
 using DisplayCenter.Core.Timing;
@@ -95,11 +96,15 @@ internal static class Snapshotter
         using var hotkeys = new HotkeyService(registrar, new FixedLayouts(), settings, log);
         var startup = new StartupService(new MemoryRunRegistry(), @"C:\Apps\DisplayCenter.exe", log);
         var frames = new FixedFrames();
+        using var schedule = new ScheduleService(
+            new ScheduleStore(Path.Combine(state, "schedule.json")), monitors, profiles, ui,
+            new NoTicks(), new FixedTime(), log);
         var model = new AppModel(
             context,
             profiles,
             hotkeys,
             startup,
+            schedule,
             OverlayServices.None with
             {
                 Screens = new FixedScreens(),
@@ -222,6 +227,7 @@ internal static class Snapshotter
         all.SetLinkedFromUser(false);
 
         await RenderProfilesAsync();
+        await RenderScheduleAsync();
 
         // Failed and locked states.
         demo.Vg27.IgnoreWrites(Vcp.Brightness);
@@ -344,6 +350,42 @@ internal static class Snapshotter
             await Shot("readme-tools", mainView);
             scroller.ScrollToTop();
             mainView.Height = MainHeight;
+        }
+
+        // The schedule: empty, the example, the editor with and without an error, and a lost profile.
+        async Task RenderScheduleAsync()
+        {
+            var vm = model.Schedule;
+            schedule.Start();
+            await Page("schedule-empty", vm);
+            vm.ExampleCommand.Execute(null);
+            await Page("schedule-example", vm);
+
+            vm.Edit(schedule.Data.Entries[1].Id);
+            await Page("schedule-editor", vm);
+            vm.Editor!.Time = ScheduleViewModel.TimeText(new TimeOnly(8, 0));
+            vm.Editor.SaveCommand.Execute(null);
+            await SettleAsync();
+            var scroller = mainView.Scroller;
+            scroller.ScrollToBottom();
+            await Shot("schedule-error", mainView);
+            vm.CloseEditor();
+
+            var profile = profiles.Profiles[0];
+            schedule.Save(new ScheduleEntry
+            {
+                Id = "lost",
+                Time = new TimeOnly(23, 30),
+                Days = Weekdays.Friday | Weekdays.Saturday,
+                ProfileId = profile.Id,
+                Monitors = [new ScheduledMonitor(Monitor("AUS27EA").Managed.Id, "ASUS VG27VQM")],
+            });
+            profiles.Delete(profile.Id);
+            vm.SetEnabledFromUser(true);
+            await schedule.Running;
+            await SettleAsync();
+            await Page("schedule-attention", vm);
+            vm.SetEnabledFromUser(false);
         }
 
         async Task RenderProfilesAsync()
@@ -608,6 +650,25 @@ internal static class Snapshotter
         public string? LocalGroup(string sid) => "Performance Log Users";
 
         public string? CurrentUser() => @"PC\Sample";
+    }
+
+    private sealed class NoTicks : ITickScheduler
+    {
+        public void Schedule(TimeSpan delay, Action tick)
+        {
+        }
+
+        public void Cancel()
+        {
+        }
+    }
+
+    /// <summary>The same afternoon on every computer, so that the pictures say the same.</summary>
+    private sealed class FixedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 3, 10, 15, 0, 0, TimeSpan.Zero);
+
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 
     private sealed class NoClipboard : IClipboard

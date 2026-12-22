@@ -108,10 +108,9 @@ internal sealed class ProfileService
             _log.Error("Applying a profile failed", e);
         }
 
-        if (report is { Succeeded: false })
+        if (report is not null)
         {
-            var missed = report.Monitors.SelectMany(m => m.Settings.Select(s => $"{m.Id.Model} {s.FeatureId}: {s.Result}"));
-            _log.Warning("Profile not fully applied: " + string.Join(", ", missed));
+            LogMisses("Profile", report);
         }
 
         bool newest = generation == Volatile.Read(ref _generation);
@@ -130,6 +129,36 @@ internal sealed class ProfileService
             }
         });
         return newest ? report : null;
+    }
+
+    /// <summary>
+    /// Applies for the schedule: it waits for what the user is applying instead of cancelling it, and is not
+    /// shown as a profile being applied. An empty report if it could not run.
+    /// </summary>
+    public async Task<ProfileReport> ApplyScheduledAsync(Profile profile, IReadOnlyList<ProfileTarget> targets)
+    {
+        try
+        {
+            var report = await _applier.ApplyBehindAsync(profile, targets).ConfigureAwait(false);
+            LogMisses("Schedule", report);
+            return report;
+        }
+        catch (Exception e)
+        {
+            _log.Error("Applying a scheduled entry failed", e);
+            return new ProfileReport(profile.Id, []);
+        }
+    }
+
+    private void LogMisses(string what, ProfileReport report)
+    {
+        if (report.Succeeded)
+        {
+            return;
+        }
+
+        var missed = report.Monitors.SelectMany(m => m.Settings.Select(s => $"{m.Id.Model} {s.FeatureId}: {s.Result}"));
+        _log.Warning($"{what} not fully applied: " + string.Join(", ", missed));
     }
 
     private bool Save(Func<bool> change)

@@ -380,7 +380,7 @@ internal sealed class ProfilesViewModel : ObservableObject
 
     private static string FeatureName(string id) => Localizer.Instance["Feature." + id];
 
-    private static List<string> Describe(ProfileReport report)
+    internal static List<string> Describe(ProfileReport report)
     {
         var text = Localizer.Instance;
         var lines = new List<string>();

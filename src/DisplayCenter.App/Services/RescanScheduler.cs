@@ -42,6 +42,9 @@ internal sealed class RescanScheduler : IDisposable
         _delay = delay ?? Task.Delay;
     }
 
+    /// <summary>A run finished without a newer notification taking over. Raised on any thread.</summary>
+    public event Action? Settled;
+
     /// <summary>The newest scheduled run, for tests.</summary>
     public Task Running { get; private set; } = Task.CompletedTask;
 
@@ -95,11 +98,15 @@ internal sealed class RescanScheduler : IDisposable
 
             lock (_gate)
             {
-                if (!token.IsCancellationRequested)
+                if (token.IsCancellationRequested)
                 {
-                    _patient = false;
+                    return;
                 }
+
+                _patient = false;
             }
+
+            Settled?.Invoke();
         }
         catch (OperationCanceledException)
         {

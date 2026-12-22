@@ -4,7 +4,7 @@
 
 | Project | Contents | May depend on |
 |---|---|---|
-| `src/DisplayCenter.Core` | DDC/CI, monitor discovery, capabilities parsing, feature catalog, write policy, sessions, profiles, hotkey rules, settings, frame rate measurement | Windows APIs and WMI; no UI framework |
+| `src/DisplayCenter.Core` | DDC/CI, monitor discovery, capabilities parsing, feature catalog, write policy, sessions, profiles, the schedule, hotkey rules, settings, frame rate measurement | Windows APIs and WMI; no UI framework |
 | `src/DisplayCenter.App` | WPF tray app: view models, views, themes, localization, demo mode, snapshots | Core |
 | `tools/DisplayCenter.Probe` | Console tool to inspect monitors | Core |
 | `tests/` | xUnit v3 tests, all against simulated monitors and fakes | the above |
@@ -27,6 +27,19 @@ View -> ViewModel -> MonitorSession -> DdcWorker -> ResilientChannel -> GuardedC
 - `ResilientChannel` leaves at least 40 ms between calls, retries failed calls and reopens a stale handle once.
 - `MonitorSession` is thread safe. It raises `ValueChanged` on the caller's thread or on the worker, so handlers post to the UI thread and then read the current snapshot.
 - View models live on the UI thread. Enumerating, opening and closing monitors happens off it.
+
+## Schedule
+
+```
+timer, monitor list, resume, clock change -> ScheduleService -> ScheduleCalculator.Evaluate
+                                                  | what is due, per monitor
+                                             ScheduledSettings.Build -> ProfileApplier.ApplyBehindAsync
+```
+
+- `Core/Scheduling` is pure apart from `ScheduleStore` (`schedule.json`): the time and time zone are passed in. An occurrence is named by its entry and wall clock date and time, so a clock or zone change does not run it twice.
+- The only memory is `ScheduleMark`: the occurrence dealt with last and which monitors have had it. It is saved before anything is written. Editing closes it for the monitors that are there, so editing never writes; turning something on forgets it, so the entry in force is applied.
+- `ScheduleService` has one timer to the next occurrence, at most a minute long. It is held while the PC sleeps and until the patient rescan after resume or unlock has finished.
+- An entry becomes a transient profile. It waits for a profile the user is applying instead of cancelling it, and the user's next apply cancels it. A blue light filter going off is written before everything else and one coming on after everything else.
 
 ## Screen tools
 
