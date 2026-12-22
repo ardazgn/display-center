@@ -7,7 +7,7 @@ body:
       value: |
         Reports help to confirm which settings work on which models.
 
-        Get the probe output by running `DisplayCenter.Probe.exe` from the release zip in a terminal. Without a command it only reads from your monitors.
+        Get the probe output by running `DisplayCenter.Probe.exe` in a terminal. It is in its own zip, `DisplayCenter.Probe-<version>-win-x64.zip`, on the Releases page. Without a command it only reads from your monitors.
 
         The probe output does not include your monitor's serial number or its Windows device path. It does include the model, the connection, the refresh rate and what the monitor itself reports.
 

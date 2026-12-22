@@ -1,6 +1,6 @@
 name: Release
 
-# A pushed tag such as v1.2.3 builds the package and attaches it to a draft release.
+# A pushed tag such as v1.2.3 builds the two zips (app and probe tool) and attaches them to a draft release.
 # Nothing is public until somebody publishes the draft.
 on:
   push:
