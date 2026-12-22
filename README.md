@@ -62,7 +62,7 @@ Lower the brightness or turn on the blue light filter at set times. Each entry h
 - The tray menu shows the next entry and has **Pause until tomorrow**; entries that fall in the pause are skipped.
 - The app has to be running, so turn on **Start with Windows** if you rely on it. It does not wake the PC.
 
-The owner tried the schedule on the two monitors above and reported that it worked. An entry firing by itself at its time on real monitors has not been confirmed; that part has only been tried with a simulated clock.
+The owner tried the schedule on the two monitors listed under [Supported monitors](#supported-monitors) and reported that it worked. An entry firing by itself at its time on real monitors has not been confirmed; that part has only been tried with a simulated clock.
 
 ### Screen tools
 
