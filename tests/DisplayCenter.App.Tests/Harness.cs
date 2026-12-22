@@ -1,0 +1,154 @@
+using DisplayCenter.App.Services;
+using DisplayCenter.App.ViewModels;
+using DisplayCenter.Core.Sessions;
+using DisplayCenter.Core.Settings;
+using DisplayCenter.Core.Timing;
+
+namespace DisplayCenter.App.Tests;
+
+/// <summary>Stands in for the UI thread: posted work runs when the test pumps.</summary>
+internal sealed class QueueDispatcher : IUiDispatcher
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _queue = new();
+
+    public void Post(Action action) => _queue.Enqueue(action);
+
+    public void Pump()
+    {
+        while (_queue.TryDequeue(out var action))
+        {
+            action();
+        }
+    }
+}
+
+/// <summary>Delays return at once, so that pacing and verification take no time.</summary>
+internal sealed class InstantClock : IClock
+{
+    private long _now;
+
+    public long GetTimestamp() => Interlocked.Read(ref _now);
+
+    public TimeSpan GetElapsedTime(long startingTimestamp) => TimeSpan.FromTicks(GetTimestamp() - startingTimestamp);
+
+    public bool Delay(TimeSpan duration, CancellationToken cancellationToken = default)
+    {
+        Interlocked.Add(ref _now, duration.Ticks);
+        return !cancellationToken.IsCancellationRequested;
+    }
+}
+
+internal sealed class FakeProbe : IProcessProbe
+{
+    public bool Running { get; set; }
+
+    public bool IsConflictingToolRunning() => Running;
+}
+
+internal sealed class FakeClipboard : IClipboard
+{
+    public string? Text { get; private set; }
+
+    public bool SetText(string text)
+    {
+        Text = text;
+        return true;
+    }
+}
+
+/// <summary>The view models over simulated monitors, without any window.</summary>
+internal sealed class Harness : IDisposable
+{
+    private readonly string _directory =
+        Path.Combine(Path.GetTempPath(), "dc-app-tests-" + Guid.NewGuid().ToString("N"));
+
+    public Harness(Func<AppSettings, AppSettings>? settings = null, IUiDispatcher? ui = null)
+    {
+        Demo = new DemoMonitors();
+        var store = new SettingsStore(Path.Combine(_directory, "settings.json"));
+        if (settings is not null)
+        {
+            store.Save(settings(new AppSettings()));
+        }
+
+        Settings = new SettingsService(store, Log.None);
+        Service = new MonitorService(
+            Demo,
+            ui ?? Ui,
+            null,
+            () => MonitorService.SessionOptions(Settings.Current.ShowExperimental, Log.None) with
+            {
+                Clock = new InstantClock(),
+            },
+            Log.None);
+        Context = new ViewModelContext(Service, Settings, ui ?? Ui, new FakeProbe(), Clipboard, Log.None);
+        Monitors = new MonitorsViewModel(Context);
+        Flyout = new FlyoutViewModel(Monitors);
+        Main = new MainViewModel(Monitors, new SettingsViewModel(Context));
+    }
+
+    public QueueDispatcher Ui { get; } = new();
+
+    public DemoMonitors Demo { get; }
+
+    public SettingsService Settings { get; }
+
+    public MonitorService Service { get; }
+
+    public ViewModelContext Context { get; }
+
+    public FakeClipboard Clipboard { get; } = new();
+
+    public MonitorsViewModel Monitors { get; }
+
+    public FlyoutViewModel Flyout { get; }
+
+    public MainViewModel Main { get; }
+
+    public MonitorViewModel Vg27 => Monitor("AUS27EA");
+
+    public MonitorViewModel Vg24 => Monitor("AUS2420");
+
+    public MonitorViewModel Silent => Monitor("GEN0001");
+
+    public int WriteCount => Demo.Vg27.Writes.Count + Demo.Vg24.Writes.Count + Demo.Silent.Writes.Count;
+
+    public MonitorViewModel Monitor(string model) => Monitors.Items.First(m => m.Managed.Id.Model == model);
+
+    public static RangeFeatureViewModel Range(MonitorViewModel monitor, string id) =>
+        Assert.IsType<RangeFeatureViewModel>(monitor.Feature(id));
+
+    public async Task ScanAsync()
+    {
+        await Service.RescanAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        Ui.Pump();
+    }
+
+    /// <summary>Waits for queued DDC work and delivers what it reported.</summary>
+    public async Task SettleAsync()
+    {
+        Ui.Pump();
+
+        foreach (var monitor in Service.Monitors)
+        {
+            await monitor.Session.FlushAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        }
+
+        // Write continuations post to the UI after their session work finished.
+        for (int i = 0; i < 5; i++)
+        {
+            await Task.Delay(10);
+            Ui.Pump();
+        }
+    }
+
+    public void Dispose()
+    {
+        Service.Dispose();
+        Settings.Dispose();
+        if (Directory.Exists(_directory))
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+    }
+}
