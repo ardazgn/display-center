@@ -11,6 +11,7 @@ public enum ProbeCommand
     Backup,
     Restore,
     Set,
+    Fps,
     Help,
 }
 
@@ -18,6 +19,7 @@ public enum ProbeCommand
 /// <param name="Monitor">One-based number of the selected monitor; null means all.</param>
 /// <param name="FilePath">The --json, --backup or --restore file.</param>
 /// <param name="Code">The code --set writes: brightness or contrast, nothing else.</param>
+/// <param name="Value">The value --set writes, or how many seconds --fps runs (0: until Ctrl+C).</param>
 public sealed record ProbeOptions(
     ProbeCommand Command,
     int? Monitor = null,
@@ -36,6 +38,7 @@ public sealed record ProbeOptions(
           --backup <file>                 save the values of the safely writable settings (read only)
           --restore <file>                write brightness and contrast back from a backup
           --set brightness|contrast <v>   write test: change, hold 3 seconds, restore (needs --monitor)
+          --fps [seconds]                 frame rate of the foreground program (read only, needs permission)
           --demo                          use simulated monitors
         """;
 
@@ -110,6 +113,19 @@ public sealed record ProbeOptions(
                         _ => ProbeCommand.List,
                     };
                     result = result with { Command = command, FilePath = path };
+                    break;
+
+                case "--fps":
+                    uint seconds = 0;
+                    if (Next(out string? duration)
+                        && (!uint.TryParse(duration, NumberStyles.None, CultureInfo.InvariantCulture, out seconds)
+                            || seconds == 0))
+                    {
+                        error = $"'{duration}' is not a number of seconds.";
+                        return false;
+                    }
+
+                    result = result with { Command = ProbeCommand.Fps, Value = seconds };
                     break;
 
                 case "--set":

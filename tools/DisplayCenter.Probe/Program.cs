@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using DisplayCenter.Core.Frames;
 using DisplayCenter.Core.Discovery;
 using DisplayCenter.Core.Safety;
 using DisplayCenter.Core.Timing;
@@ -21,8 +22,9 @@ using var interrupted = new CancellationTokenSource();
 using var finished = new ManualResetEventSlim();
 var registrations = new List<PosixSignalRegistration>();
 
-// A test write must be undone before the process goes away, however it is asked to leave.
-if (options.Command == ProbeCommand.Set)
+// A test write must be undone, and a trace session stopped, before the process goes away, however it is
+// asked to leave.
+if (options.Command is ProbeCommand.Set or ProbeCommand.Fps)
 {
     Console.CancelKeyPress += (_, e) =>
     {
@@ -48,6 +50,13 @@ Func<IReadOnlyList<DetectedMonitor>> discover = options.Demo
 
 try
 {
+    if (options.Command == ProbeCommand.Fps)
+    {
+        using var monitor = FrameRateMonitor.CreateForCurrentProcess();
+        var command = new FpsCommand(monitor, FrameAccess.Check, Console.Out, SystemClock.Instance);
+        return command.Run(options.Value, interrupted.Token);
+    }
+
     var app = new ProbeApp(
         discover,
         Console.In,
