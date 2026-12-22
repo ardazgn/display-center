@@ -9,7 +9,7 @@ namespace DisplayCenter.Core.Tests;
 /// <summary>Capabilities strings read from real monitors; see docs/hardware.</summary>
 public class HardwareSampleTests
 {
-    private const string Vg27Vqm =
+    internal const string Vg27Vqm =
         "(prot(monitor) type(LCD)model(VG27VQM) cmds(01 02 03 07 0C F3) vcp(02 04 05 08 10 12 14(05 06 08 0B)" +
         " 16 18 1A 52 60(03 0F 11) 62 86(02 0B) 87(00 0A 14 1E 28 32 3C 46 50 5A 64) 8A 8D(01 02) 90AC AE B5(" +
         "00 01) B6 C6 C8 CC(01 02 03 04 05 06 07 08 09 0A 0C 0D 11 12 14 1A 1E 1F 23 26 27) D6(01 05) DC(01 0" +
@@ -18,7 +18,7 @@ public class HardwareSampleTests
         "01 02 03 04 05 06 07) EC(01) EFF0(00 01) F1(00 01) F2(FE) F3(FE) F4(FE) F5(FE) F6(FE) F8(01 02))mccs" +
         "_ver(2.2)asset_eep(32)mpu(01)mswhql(1))";
 
-    private const string Vg24V =
+    internal const string Vg24V =
         "(prot(monitor)type(lcd)model(VG24VQ)cmds(01 02 03 07 0C 4E F3 E3)vcp(02 04 05 08 0B 0C 10 12 14(01 0" +
         "4 05 06 08 0B) 16 18 1A 52 60(0F 11 12) 6C 6E 70 87 AC AE B6 C0 C6 C8 C9 CA F0(00 01) CC(00 01 02 03" +
         " 04 0A 05 06 07 08 09 0A 0C 0D 11 12 14 1A 1E 1F 23 23 EF) 62FF)mswhql(1)mccs_ver(2.1)asset_eep(32)m" +
