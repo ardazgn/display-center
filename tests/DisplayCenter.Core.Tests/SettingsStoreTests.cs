@@ -55,6 +55,7 @@ public sealed class SettingsStoreTests : IDisposable
             BrightnessStep = 5,
             ShowExperimental = true,
             ShowHud = false,
+            StartupProfile = "night",
             Hotkeys = [new HotkeyEntry("brightness-up", "Ctrl+Alt+F9"), new HotkeyEntry("next-profile", null)],
         };
 
@@ -67,6 +68,13 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal([File_], Directory.GetFiles(_directory));
         Assert.Contains("\"language\": \"tr\"", File.ReadAllText(File_), StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("""{ "startupProfile": "" }""")]
+    [InlineData("""{ "startupProfile": "  " }""")]
+    [InlineData("""{ "language": "tr" }""")]
+    public void No_or_a_blank_startup_profile_means_none(string content) =>
+        Assert.Null(Store(content).Load().StartupProfile);
 
     [Theory]
     [InlineData("{ not json")]

@@ -85,6 +85,10 @@ internal sealed class ScheduleService : IDisposable
 
     public Occurrence? Next => ScheduleCalculator.NextToRun(Data, Now, Zone);
 
+    /// <summary>The entry that holds now; null while the schedule is off or paused.</summary>
+    public ScheduleEntry? InForce =>
+        Data.Enabled && !IsPaused ? ScheduleCalculator.InForce(Data.Entries, Now, Zone)?.Entry : null;
+
     /// <summary>The applies started so far, for tests.</summary>
     public Task Running { get; private set; } = Task.CompletedTask;
 
@@ -311,7 +315,7 @@ internal sealed class ScheduleService : IDisposable
         if (entry.ProfileId is null || stored is not null)
         {
             report = await _profiles
-                .ApplyScheduledAsync(ScheduledSettings.Build(entry, targets, stored), targets)
+                .ApplyBehindAsync(ScheduledSettings.Build(entry, targets, stored), targets, "Schedule")
                 .ConfigureAwait(false);
         }
         else

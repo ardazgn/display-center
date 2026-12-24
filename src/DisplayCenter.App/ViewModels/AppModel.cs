@@ -16,7 +16,7 @@ internal sealed class AppModel
         Monitors = new MonitorsViewModel(context);
         Shortcuts = new ShortcutsViewModel(hotkeys, profiles, Monitors);
         Profiles = new ProfilesViewModel(context, profiles, Monitors, hotkeys, Shortcuts);
-        Settings = new SettingsViewModel(context, startup, Shortcuts);
+        Settings = new SettingsViewModel(context, startup, profiles, Shortcuts);
         Tools = new ScreenToolsViewModel(context, Shortcuts, overlay ?? OverlayServices.None);
         Schedule = new ScheduleViewModel(schedule, profiles, Monitors);
         Flyout = new FlyoutViewModel(Monitors, Profiles);

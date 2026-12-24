@@ -198,6 +198,26 @@
                         </c:UserToggle>
                         <TextBlock Style="{StaticResource MutedText}" Margin="0,4,52,0" Text="{Binding StartupMessage}"
                                    Visibility="{Binding HasStartupMessage, Converter={StaticResource Visible}}" />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="168" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource BaseText}" Margin="0,0,8,0" TextWrapping="Wrap"
+                                       Text="{l:Loc Settings.StartupProfile}" />
+                            <c:PickerBox Grid.Column="1" Width="260" HorizontalAlignment="Left"
+                                         ItemsSource="{Binding StartupProfiles}"
+                                         Model="{Binding StartupProfile, Mode=OneWay}" UserPicked="OnStartupProfilePicked"
+                                         IsEnabled="{Binding HasProfiles, Mode=OneWay}"
+                                         AutomationProperties.Name="{l:Loc Settings.StartupProfile}"
+                                         AutomationProperties.HelpText="{l:Loc Settings.StartupProfileHelp}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                       Text="{l:Loc Settings.StartupProfileHelp}" />
+                        </Grid>
                         <c:UserToggle Margin="0,12,0,0" Model="{Binding ShowHud, Mode=OneWay}" UserToggled="OnHudToggled"
                                       AutomationProperties.Name="{l:Loc Settings.Hud}">
                             <TextBlock Style="{StaticResource BaseText}" Text="{l:Loc Settings.Hud}" />

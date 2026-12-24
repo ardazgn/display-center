@@ -5,8 +5,8 @@ using DisplayCenter.Core.Sessions;
 namespace DisplayCenter.App.Services;
 
 /// <summary>
-/// The stored profiles and applying them. Events are raised on the UI thread. Only <see cref="ApplyAsync"/>
-/// talks to the monitors in a way that changes them, and it is called for user actions alone.
+/// The stored profiles and applying them. Events are raised on the UI thread. <see cref="ApplyAsync"/> is for
+/// user actions alone; <see cref="ApplyBehindAsync"/> is for the schedule and the profile at start.
 /// </summary>
 internal sealed class ProfileService
 {
@@ -42,7 +42,9 @@ internal sealed class ProfileService
     /// <summary>A profile started to be applied, or the last one finished.</summary>
     public event EventHandler? ApplyingChanged;
 
-    /// <summary>The newest apply finished; runs that were superseded do not report.</summary>
+    /// <summary>
+    /// The newest apply, or the profile at start, finished; runs that were superseded do not report.
+    /// </summary>
     public event EventHandler<ProfileReport>? Applied;
 
     public IReadOnlyList<Profile> Profiles => _store.Profiles;
@@ -136,23 +138,28 @@ internal sealed class ProfileService
     }
 
     /// <summary>
-    /// Applies for the schedule: it waits for what the user is applying instead of cancelling it, and is not
-    /// shown as a profile being applied. An empty report if it could not run.
+    /// Applies what the user did not just ask for: it waits for what the user is applying instead of cancelling
+    /// it, and is not shown as a profile being applied. An empty report if it could not run.
     /// </summary>
-    public async Task<ProfileReport> ApplyScheduledAsync(Profile profile, IReadOnlyList<ProfileTarget> targets)
+    /// <param name="what">Who asked, for the log.</param>
+    public async Task<ProfileReport> ApplyBehindAsync(
+        Profile profile, IReadOnlyList<ProfileTarget> targets, string what)
     {
         try
         {
             var report = await _applier.ApplyBehindAsync(profile, targets).ConfigureAwait(false);
-            LogMisses("Schedule", report);
+            LogMisses(what, report);
             return report;
         }
         catch (Exception e)
         {
-            _log.Error("Applying a scheduled entry failed", e);
+            _log.Error($"{what}: applying failed", e);
             return new ProfileReport(profile.Id, []);
         }
     }
+
+    /// <summary>Tells the listeners what an apply made here did. UI thread.</summary>
+    public void ReportApplied(ProfileReport report) => Applied?.Invoke(this, report);
 
     private void LogMisses(string what, ProfileReport report)
     {

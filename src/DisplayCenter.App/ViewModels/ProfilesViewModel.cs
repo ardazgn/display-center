@@ -243,6 +243,10 @@ internal sealed class ProfilesViewModel : ObservableObject
         if (_profiles.Delete(id))
         {
             _hotkeys.Forget(HotkeyAction.ApplyProfile(id));
+            if (_context.Settings.Current.StartupProfile == id)
+            {
+                _context.Settings.Update(s => s with { StartupProfile = null });
+            }
         }
         else
         {

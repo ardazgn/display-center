@@ -233,6 +233,9 @@
   <data name="Settings.Startup" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="Settings.StartupDisabledByWindows" xml:space="preserve"><value>Turned off in Windows. To use it, enable Display Center in Task Manager under Startup apps.</value></data>
   <data name="Settings.StartupUnavailable" xml:space="preserve"><value>Not available in demo mode.</value></data>
+  <data name="Settings.StartupProfile" xml:space="preserve"><value>Profile at start</value></data>
+  <data name="Settings.StartupProfileNone" xml:space="preserve"><value>None</value></data>
+  <data name="Settings.StartupProfileHelp" xml:space="preserve"><value>Applied each time Display Center starts. If the schedule is on, its brightness and blue light come first.</value></data>
   <data name="Settings.Hud" xml:space="preserve"><value>Confirm shortcuts on screen</value></data>
   <data name="Settings.HudHelp" xml:space="preserve"><value>Shows the new brightness or profile name for a moment at the bottom of the screen.</value></data>
   <data name="Hud.NoBrightness" xml:space="preserve"><value>No monitor whose brightness can be changed.</value></data>

@@ -41,6 +41,10 @@ timer, monitor list, resume, clock change -> ScheduleService -> ScheduleCalculat
 - `ScheduleService` has one timer to the next occurrence, at most a minute long. It is held while the PC sleeps and until the patient rescan after resume or unlock has finished.
 - An entry becomes a transient profile. It waits for a profile the user is applying instead of cancelling it, and the user's next apply cancels it. A blue light filter going off is written before everything else and one coming on after everything else.
 
+## Profile at start
+
+`StartupProfileService` applies the profile chosen in Settings through `ProfileApplier.ApplyBehindAsync`, once per run to each monitor as it becomes ready. What the schedule entry in force sets is laid over the profile first. A profile the user applies ends it.
+
 ## Screen tools
 
 The crosshair, the timer and the FPS counter are drawn by the app itself and involve no DDC/CI.

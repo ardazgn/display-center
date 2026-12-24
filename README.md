@@ -48,7 +48,7 @@ These use the standard DDC/CI codes, so they are not tied to a brand. Each one a
 
 A profile is a named set of settings, such as brightness and color temperature for the night. A new profile starts from what the monitors are set to now; you tick what it should change. Brightness, contrast and color temperature are ticked to begin with, and so is GameVisual mode where the app offers it, because a monitor's picture mode affects the other settings. A profile never contains the input source.
 
-Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
+Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. You can also pick one under **Settings** as **Profile at start**: it is applied each time Display Center starts, and while the schedule is on, the brightness and blue light level of the entry in force come first. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
 
 ### Schedule
 

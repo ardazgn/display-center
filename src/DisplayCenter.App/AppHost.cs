@@ -30,6 +30,7 @@ internal sealed class AppHost : IDisposable
     private readonly ProfileService _profiles;
     private readonly StartupService _startup;
     private readonly ScheduleService _schedule;
+    private readonly StartupProfileService _startupProfile;
     private readonly AppModel _model;
     private readonly AppPaths _paths;
     private readonly FlyoutToggle _toggle = new(() => Environment.TickCount64);
@@ -75,6 +76,7 @@ internal sealed class AppHost : IDisposable
         _schedule = new ScheduleService(
             new ScheduleStore(paths.Schedule), _monitors, _profiles, ui,
             new DispatcherTickScheduler(), TimeProvider.System, log);
+        _startupProfile = new StartupProfileService(_settings, _monitors, _profiles, _schedule, ui, log);
         _model = new AppModel(
             context, _profiles, _hotkeys, _startup, _schedule,
             OverlayServices.Windows(FrameServices.Windows(ui, log, demo)));
@@ -108,6 +110,7 @@ internal sealed class AppHost : IDisposable
 
         _model.Monitors.CheckForConflicts();
         _schedule.Start();
+        _startupProfile.Start();
         _ = _monitors.RescanAsync();
         _lastRefresh = Environment.TickCount64;
         if (showWindow)
@@ -123,6 +126,7 @@ internal sealed class AppHost : IDisposable
         _overlays?.Dispose();
         _model.Tools.Dispose();
         _rescans?.Dispose();
+        _startupProfile.Dispose();
         _schedule.Dispose();
         _hotkeys?.Dispose();
         _messages?.Dispose();

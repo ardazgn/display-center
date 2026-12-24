@@ -51,6 +51,9 @@ public sealed record AppSettings
 
     public FpsCounterSettings FpsCounter { get; init; } = new();
 
+    /// <summary>Id of the profile applied each time the app starts; null for none.</summary>
+    public string? StartupProfile { get; init; }
+
     /// <summary>The same settings with every value forced into its valid range.</summary>
     public AppSettings Normalized() => this with
     {
@@ -63,5 +66,6 @@ public sealed record AppSettings
         Crosshair = (Crosshair ?? new CrosshairSettings()).Normalized(),
         Timer = (Timer ?? new TimerSettings()).Normalized(),
         FpsCounter = (FpsCounter ?? new FpsCounterSettings()).Normalized(),
+        StartupProfile = string.IsNullOrWhiteSpace(StartupProfile) ? null : StartupProfile,
     };
 }

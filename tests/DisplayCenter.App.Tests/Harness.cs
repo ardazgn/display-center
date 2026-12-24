@@ -183,6 +183,7 @@ internal sealed class Harness : IDisposable
             new ProfileApplierOptions { Clock = new InstantClock() });
         Hotkeys = new HotkeyService(Registrar, Layouts, Settings, Log.None);
         Schedule = new ScheduleService(ScheduleStore(), Service, Profiles, ui ?? Ui, Ticker, Wall, Log.None);
+        StartupProfile = new StartupProfileService(Settings, Service, Profiles, Schedule, ui ?? Ui, Log.None);
         Model = new AppModel(
             Context, Profiles, Hotkeys, new StartupService(RunRegistry, ExePath, Log.None), Schedule);
         Monitors = Model.Monitors;
@@ -204,6 +205,9 @@ internal sealed class Harness : IDisposable
     public FakeTicker Ticker { get; } = new();
 
     public ScheduleService Schedule { get; }
+
+    /// <summary>Not started: a test chooses a profile first.</summary>
+    public StartupProfileService StartupProfile { get; }
 
     public ScheduleStore ScheduleStore() => new(Path.Combine(_directory, "schedule.json"));
 
@@ -276,6 +280,7 @@ internal sealed class Harness : IDisposable
 
     public void Dispose()
     {
+        StartupProfile.Dispose();
         Schedule.Dispose();
         Hotkeys.Dispose();
         Service.Dispose();

@@ -7,6 +7,22 @@ using DisplayCenter.Core.Settings;
 
 namespace DisplayCenter.App.ViewModels;
 
+/// <summary>One entry of the "Profile at start" list; a null id is "None".</summary>
+internal sealed class ProfileChoice(string? id) : ObservableObject
+{
+    private string _label = "";
+
+    public string? Id { get; } = id;
+
+    public string Label
+    {
+        get => _label;
+        set => SetProperty(ref _label, value);
+    }
+
+    public override string ToString() => Label;
+}
+
 internal sealed class SettingsViewModel : ObservableObject
 {
     private static readonly string[] LanguageKeys =
@@ -19,14 +35,19 @@ internal sealed class SettingsViewModel : ObservableObject
 
     private readonly StartupService _startup;
 
-    public SettingsViewModel(ViewModelContext context, StartupService startup, ShortcutsViewModel shortcuts)
+    private readonly ProfileService _profiles;
+
+    public SettingsViewModel(
+        ViewModelContext context, StartupService startup, ProfileService profiles, ShortcutsViewModel shortcuts)
     {
         _context = context;
         _startup = startup;
+        _profiles = profiles;
         Shortcuts = shortcuts;
         Languages = [.. Enum.GetValues<LanguageChoice>().Select(v => new OptionItem((uint)v))];
         Themes = [.. Enum.GetValues<ThemeChoice>().Select(v => new OptionItem((uint)v))];
         Localizer.Instance.LanguageChanged += (_, _) => Label();
+        profiles.Changed += (_, _) => ListProfiles();
         Label();
     }
 
@@ -41,6 +62,15 @@ internal sealed class SettingsViewModel : ObservableObject
     public OptionItem Language => Languages[(int)Current.Language];
 
     public OptionItem Theme => Themes[(int)Current.Theme];
+
+    /// <summary>"None", then the profiles in their order.</summary>
+    public ObservableCollection<ProfileChoice> StartupProfiles { get; } = [new ProfileChoice(null)];
+
+    /// <summary>"None" also for a profile that is not there.</summary>
+    public ProfileChoice StartupProfile =>
+        StartupProfiles.FirstOrDefault(c => c.Id == Current.StartupProfile) ?? StartupProfiles[0];
+
+    public bool HasProfiles => _profiles.Profiles.Count > 0;
 
     public double BrightnessStep => Current.BrightnessStep;
 
@@ -88,6 +118,9 @@ internal sealed class SettingsViewModel : ObservableObject
 
     public void SetLanguage(OptionItem item) => Change(s => s with { Language = (LanguageChoice)item.Value });
 
+    /// <summary>Only remembered: it is applied from the next start on.</summary>
+    public void SetStartupProfile(ProfileChoice choice) => Change(s => s with { StartupProfile = choice.Id });
+
     public void SetTheme(OptionItem item) => Change(s => s with { Theme = (ThemeChoice)item.Value });
 
     public void SetBrightnessStep(double step) => Change(s => s with { BrightnessStep = (int)Math.Round(step) });
@@ -120,6 +153,36 @@ internal sealed class SettingsViewModel : ObservableObject
         for (int i = 0; i < Themes.Count; i++)
         {
             Themes[i].Label = Localizer.Instance[ThemeKeys[i]];
+        }
+
+        ListProfiles();
+    }
+
+    /// <summary>Brings the list up to date without touching what is stored.</summary>
+    private void ListProfiles()
+    {
+        var choices = _profiles.Profiles
+            .Select(p => StartupProfiles.FirstOrDefault(c => c.Id == p.Id) ?? new ProfileChoice(p.Id))
+            .Prepend(StartupProfiles[0])
+            .ToList();
+        if (!choices.SequenceEqual(StartupProfiles))
+        {
+            // "None" stays in place, so the picker always has something to show.
+            while (StartupProfiles.Count > 1)
+            {
+                StartupProfiles.RemoveAt(StartupProfiles.Count - 1);
+            }
+
+            foreach (var choice in choices.Skip(1))
+            {
+                StartupProfiles.Add(choice);
+            }
+        }
+
+        StartupProfiles[0].Label = Localizer.Instance["Settings.StartupProfileNone"];
+        for (int i = 0; i < _profiles.Profiles.Count; i++)
+        {
+            StartupProfiles[i + 1].Label = _profiles.Profiles[i].Name;
         }
 
         OnPropertyChanged(string.Empty);

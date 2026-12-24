@@ -84,6 +84,9 @@ internal partial class MainView : UserControl
 
     private void OnStartupToggled(object? sender, bool on) => Shell?.Settings.SetStartWithWindows(on);
 
+    private void OnStartupProfilePicked(object? sender, object item) =>
+        Shell?.Settings.SetStartupProfile((ProfileChoice)item);
+
     private void OnHudToggled(object? sender, bool on) => Shell?.Settings.SetShowHud(on);
 
     private void OnExperimentalToggled(object? sender, bool on) => _ = Shell?.Settings.SetShowExperimentalAsync(on);

@@ -449,6 +449,9 @@ internal static class Snapshotter
             await Shot("flyout-profiles", flyoutView);
             vm.Items[1].Shortcut.Clear();
 
+            main.Settings.SetStartupProfile(main.Settings.StartupProfiles[1]);
+            await Page("settings-startup-profile", main.Settings);
+
             await vm.EditAsync("desk");
             await Page("profiles-editor-absent", vm);
             vm.CloseEditor();

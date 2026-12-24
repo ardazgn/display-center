@@ -233,6 +233,9 @@
   <data name="Settings.Startup" xml:space="preserve"><value>Windows ile başlat</value></data>
   <data name="Settings.StartupDisabledByWindows" xml:space="preserve"><value>Windows'ta kapatılmış. Kullanmak için Görev Yöneticisi'ndeki Başlangıç uygulamaları bölümünden Display Center'ı etkinleştir.</value></data>
   <data name="Settings.StartupUnavailable" xml:space="preserve"><value>Deneme (demo) modunda kullanılamaz.</value></data>
+  <data name="Settings.StartupProfile" xml:space="preserve"><value>Açılışta uygulanacak profil</value></data>
+  <data name="Settings.StartupProfileNone" xml:space="preserve"><value>Yok</value></data>
+  <data name="Settings.StartupProfileHelp" xml:space="preserve"><value>Display Center her açıldığında uygulanır. Zamanlama açıksa parlaklık ve mavi ışıkta zamanlama önceliklidir.</value></data>
   <data name="Settings.Hud" xml:space="preserve"><value>Kısayolları ekranda onayla</value></data>
   <data name="Settings.HudHelp" xml:space="preserve"><value>Yeni parlaklığı veya profil adını ekranın altında kısa süre gösterir.</value></data>
   <data name="Hud.NoBrightness" xml:space="preserve"><value>Parlaklığı değiştirilebilen monitör yok.</value></data>
