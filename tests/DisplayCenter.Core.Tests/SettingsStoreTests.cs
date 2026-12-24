@@ -56,6 +56,7 @@ public sealed class SettingsStoreTests : IDisposable
             ShowExperimental = true,
             ShowHud = false,
             StartupProfile = "night",
+            SelectedProfile = "day",
             Hotkeys = [new HotkeyEntry("brightness-up", "Ctrl+Alt+F9"), new HotkeyEntry("next-profile", null)],
         };
 
@@ -75,6 +76,13 @@ public sealed class SettingsStoreTests : IDisposable
     [InlineData("""{ "language": "tr" }""")]
     public void No_or_a_blank_startup_profile_means_none(string content) =>
         Assert.Null(Store(content).Load().StartupProfile);
+
+    [Theory]
+    [InlineData("""{ "selectedProfile": "" }""")]
+    [InlineData("""{ "selectedProfile": "  " }""")]
+    [InlineData("""{ "startupProfile": "night" }""")]
+    public void No_or_a_blank_selected_profile_means_none(string content) =>
+        Assert.Null(Store(content).Load().SelectedProfile);
 
     [Theory]
     [InlineData("{ not json")]

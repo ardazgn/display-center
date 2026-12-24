@@ -67,7 +67,7 @@ internal sealed class AppHost : IDisposable
             log);
         var context = new ViewModelContext(
             _monitors, _settings, ui, new ProcessProbe(), new WpfClipboard(), log);
-        _profiles = new ProfileService(new ProfileStore(paths.Profiles), _monitors, ui, log);
+        _profiles = new ProfileService(new ProfileStore(paths.Profiles), _settings, _monitors, ui, log);
 
         // Demo mode must leave the real "Start with Windows" entry alone.
         _startup = new StartupService(demo ? null : new WindowsRunRegistry(), Environment.ProcessPath, log);
@@ -88,7 +88,7 @@ internal sealed class AppHost : IDisposable
         _application.DispatcherUnhandledException += OnUnhandled;
         _tray = new TrayIcon(
             _theme,
-            TrayProfiles,
+            _profiles.TrayProfiles,
             () => (_model.Tools.Crosshair.IsOn, _model.Tools.Timer.IsVisible, _model.Tools.Fps.IsOn),
             TraySchedule);
         _tray.PauseRequested += (_, paused) => _schedule.SetPaused(paused);
@@ -254,12 +254,6 @@ internal sealed class AppHost : IDisposable
         }
 
         return (_model.Schedule.NextText() ?? Localizer.Instance["Schedule.NothingNext"], _model.Schedule.IsPaused);
-    }
-
-    private List<TrayProfile> TrayProfiles()
-    {
-        var active = _profiles.FindAllActive().Select(p => p.Id).ToHashSet();
-        return [.. _profiles.Profiles.Select(p => new TrayProfile(p.Id, p.Name, active.Contains(p.Id)))];
     }
 
     /// <summary>With no window and no on-screen confirmation in sight, a failure is told from the tray.</summary>

@@ -154,7 +154,7 @@ internal sealed class Harness : IDisposable
     public Harness(Func<AppSettings, AppSettings>? settings = null, IUiDispatcher? ui = null)
     {
         Demo = new DemoMonitors();
-        var store = new SettingsStore(Path.Combine(_directory, "settings.json"));
+        var store = SettingsStore();
         if (settings is not null)
         {
             store.Save(settings(new AppSettings()));
@@ -176,7 +176,8 @@ internal sealed class Harness : IDisposable
             Clock = Time,
         };
         Profiles = new ProfileService(
-            new ProfileStore(Path.Combine(_directory, "profiles.json")),
+            ProfileStore(),
+            Settings,
             Service,
             ui ?? Ui,
             Log.None,
@@ -210,6 +211,10 @@ internal sealed class Harness : IDisposable
     public StartupProfileService StartupProfile { get; }
 
     public ScheduleStore ScheduleStore() => new(Path.Combine(_directory, "schedule.json"));
+
+    public SettingsStore SettingsStore() => new(Path.Combine(_directory, "settings.json"));
+
+    public ProfileStore ProfileStore() => new(Path.Combine(_directory, "profiles.json"));
 
     public AppModel Model { get; }
 

@@ -21,11 +21,14 @@
                         <WrapPanel VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource HeadingText}" FontSize="15" Margin="0,0,10,0"
                                        Text="{Binding Name}" />
-                            <TextBlock Style="{StaticResource IconText}" FontSize="12" Margin="0,2,4,0"
-                                       Text="&#xE73E;" Foreground="{DynamicResource AccentBrush}"
-                                       Visibility="{Binding IsActive, Converter={StaticResource Visible}}" />
-                            <TextBlock Style="{StaticResource MutedText}" Text="{Binding StateText}"
-                                       AutomationProperties.LiveSetting="Polite" />
+                            <!-- The mark and its words wrap together, below a long name. -->
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource IconText}" FontSize="12" Margin="0,2,4,0"
+                                           Text="&#xE73E;" Foreground="{DynamicResource AccentBrush}"
+                                           Visibility="{Binding IsActive, Converter={StaticResource Visible}}" />
+                                <TextBlock Style="{StaticResource MutedText}" Text="{Binding StateText}"
+                                           AutomationProperties.LiveSetting="Polite" />
+                            </DockPanel>
                         </WrapPanel>
                     </DockPanel>
                     <TextBlock Style="{StaticResource MutedText}" Margin="0,4,0,8" Text="{Binding Summary}" />

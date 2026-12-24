@@ -37,29 +37,21 @@ public static class ProfileMatcher
     }
 
     /// <summary>
-    /// The active profile and every other one that sets the connected monitors in exactly the same way, in list
-    /// order. Empty if none is active.
+    /// Whether a connected monitor is known to be set to something else than the profile says. Unlike
+    /// <see cref="IsActive"/> being false, settings that are not read yet and absent monitors do not count.
     /// </summary>
-    public static IReadOnlyList<Profile> FindAllActive(
-        IReadOnlyList<Profile> profiles, IReadOnlyList<MonitorSnapshot> monitors)
+    public static bool Differs(Profile profile, IReadOnlyList<MonitorSnapshot> monitors)
     {
-        if (FindActive(profiles, monitors) is not { } active)
-        {
-            return [];
-        }
-
-        MonitorId[] connected = [.. monitors.Select(m => m.Id)];
-        var wanted = active.Assign(connected).Connected;
-        return [.. profiles.Where(p => SameSettings(p.Assign(connected).Connected, wanted))];
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(monitors);
+        var connected = profile.Assign([.. monitors.Select(m => m.Id)]).Connected;
+        return monitors.Any(m => connected.TryGetValue(m.Id, out var settings)
+            && m.Features.Any(f => f.State == FeatureState.Confirmed
+                && Profile.CanContain(f.Id)
+                && settings.TryGetValue(f.Id, out uint requested)
+                && ProfileValues.IsOffered(f, requested)
+                && !ProfileValues.Matches(f, requested)));
     }
-
-    private static bool SameSettings(
-        IReadOnlyDictionary<MonitorId, IReadOnlyDictionary<string, uint>> first,
-        IReadOnlyDictionary<MonitorId, IReadOnlyDictionary<string, uint>> second) =>
-        first.Count == second.Count
-        && first.All(monitor => second.TryGetValue(monitor.Key, out var other)
-            && monitor.Value.Count == other.Count
-            && monitor.Value.All(s => other.TryGetValue(s.Key, out uint value) && value == s.Value));
 
     /// <summary>
     /// The profile after <paramref name="currentId"/> in list order, wrapping around; the first one if the

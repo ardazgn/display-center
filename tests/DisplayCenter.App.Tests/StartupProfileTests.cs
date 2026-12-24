@@ -97,6 +97,23 @@ public sealed class StartupProfileTests
         Assert.DoesNotContain(h.Demo.Vg24.Writes, w => w.Value == 10);
     }
 
+    [Fact]
+    public async Task The_chosen_profile_is_selected_also_where_the_schedule_overrules_it()
+    {
+        using var h = Chosen();
+        h.Profiles.Add(Make("other", 90));
+        h.Settings.Update(s => s with { SelectedProfile = "other" });
+        h.Schedule.Save(new ScheduleEntry { Id = "day", Name = "day", Time = new(8, 0), Brightness = 25 });
+        h.Schedule.SetEnabled(true);
+        h.Schedule.Start();
+        h.StartupProfile.Start();
+        await Scan(h);
+
+        Assert.Equal("dim", h.Profiles.Selected!.Id);
+        Assert.True(h.Profiles.IsSelectedChanged);
+        Assert.Equal("Selected profile: dim", h.Model.Profiles.Heading);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

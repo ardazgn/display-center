@@ -50,6 +50,8 @@ A profile is a named set of settings, such as brightness and color temperature f
 
 Apply a profile from the Profiles page, the quick panel, the tray menu or a hotkey. You can also pick one under **Settings** as **Profile at start**: it is applied each time Display Center starts, and while the schedule is on, the brightness and blue light level of the entry in force come first. Only settings that differ are written. The app then reads them again and tells you which ones did not take. Settings for a monitor that is not connected are kept.
 
+The profile applied last stays selected when you or the schedule change brightness or another setting afterwards. The Profiles page then says that its settings have changed, and applying it again sets them back.
+
 ### Schedule
 
 Lower the brightness or turn on the blue light filter at set times. Each entry has a time, weekdays, and either a brightness and a blue light filter level (one of them is enough) or a profile to apply, for all monitors or chosen ones. **Create a day and night example** on the empty page gives two entries to edit; nothing is applied until you turn the schedule on.

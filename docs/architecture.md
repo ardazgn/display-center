@@ -45,6 +45,10 @@ timer, monitor list, resume, clock change -> ScheduleService -> ScheduleCalculat
 
 `StartupProfileService` applies the profile chosen in Settings through `ProfileApplier.ApplyBehindAsync`, once per run to each monitor as it becomes ready. What the schedule entry in force sets is laid over the profile first. A profile the user applies ends it.
 
+## Selected profile
+
+`ProfileService` keeps the id of the profile applied last (`selectedProfile` in the settings), by the user, by a schedule entry that names one or at start, as long as at least one of its settings took. Later changes do not unselect it. Without a stored one, the profile the monitors are set to counts as selected.
+
 ## Screen tools
 
 The crosshair, the timer and the FPS counter are drawn by the app itself and involve no DDC/CI.

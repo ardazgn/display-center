@@ -1,3 +1,4 @@
+using DisplayCenter.App.Services;
 using DisplayCenter.App.ViewModels;
 using DisplayCenter.Core.Features;
 using DisplayCenter.Core.Hotkeys;
@@ -135,20 +136,148 @@ public sealed class ProfileTests
         Assert.Equal("Selected profile: dim", seen[^1]);
     }
 
+    private static string[] Marked(Harness h) =>
+        [.. h.Model.Profiles.Items.Where(i => i.IsActive).Select(i => i.Id)];
+
     [Fact]
-    public async Task Identical_active_profiles_are_all_named_and_marked()
+    public async Task Only_the_applied_one_of_identical_profiles_is_selected()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "dim", 5));
+        h.Profiles.Add(Make(h, "night", 5));
+
+        await h.Model.Profiles.ApplyAsync("night");
+        await h.SettleAsync();
+
+        Assert.Equal("Selected profile: night", h.Model.Profiles.Heading);
+        Assert.Equal(["night"], Marked(h));
+        Assert.Equal(["night"], h.Profiles.TrayProfiles().Where(p => p.IsActive).Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task A_change_by_hand_leaves_the_profile_selected()
     {
         using var h = await StartAsync();
         var model = h.Model.Profiles;
         h.Profiles.Add(Make(h, "dim", 5));
-        h.Profiles.Add(Make(h, "other", 90));
-        h.Profiles.Add(Make(h, "night", 5));
-
+        h.Profiles.Add(Make(h, "bright", 90));
         await model.ApplyAsync("dim");
         await h.SettleAsync();
+        Assert.False(h.Profiles.IsSelectedChanged);
+        Assert.Equal("Selected", model.Items[0].StateText);
+        Assert.Equal(model.Heading, model.HeadingTip);
 
-        Assert.Equal("Selected profile: dim, night", model.Heading);
-        Assert.Equal([true, false, true], model.Items.Select(i => i.IsActive));
+        // Also when the monitors then match another profile.
+        h.Vg24.Brightness!.SetFromUser(90);
+        await h.SettleAsync();
+
+        Assert.True(h.Profiles.IsSelectedChanged);
+        Assert.Equal(["dim"], Marked(h));
+        Assert.Equal("Selected profile: dim", model.Heading);
+        Assert.Equal(
+            "Selected profile: dim\nSome settings differ from the profile. Click it to set them again.",
+            model.HeadingTip);
+        Assert.Equal("Selected, settings changed since", model.Items[0].StateText);
+        Assert.Equal("dim, Selected, settings changed since", model.Items[0].AccessibleName);
+        Assert.Equal("", model.Items[1].StateText);
+        Assert.Equal("bright", h.Profiles.Next()!.Id);
+    }
+
+    [Fact]
+    public async Task The_selection_is_stored_and_moves_with_the_next_apply()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "dim", 5));
+        h.Profiles.Add(Make(h, "bright", 90));
+        await h.Model.Profiles.ApplyAsync("dim");
+        await h.SettleAsync();
+        h.Vg24.Brightness!.SetFromUser(40);
+        await h.SettleAsync();
+
+        h.Settings.Flush();
+        using var settings = new SettingsService(h.SettingsStore(), Log.None);
+        var reloaded = new ProfileService(h.ProfileStore(), settings, h.Service, h.Ui, Log.None);
+        Assert.Equal("dim", reloaded.Selected!.Id);
+        Assert.True(reloaded.IsSelectedChanged);
+        Assert.Equal("bright", reloaded.Next()!.Id);
+
+        await h.Model.Profiles.ApplyAsync("bright");
+        await h.SettleAsync();
+        Assert.Equal("bright", h.Settings.Current.SelectedProfile);
+        Assert.Equal(["bright"], Marked(h));
+    }
+
+    [Fact]
+    public async Task An_apply_where_nothing_took_keeps_the_selection()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "dim", 5));
+        h.Profiles.Add(Make(h, "stuck", 90, contrast: 40));
+        h.Profiles.Add(Make(h, "third", 60));
+        await h.Model.Profiles.ApplyAsync("dim");
+        await h.SettleAsync();
+        h.Demo.Vg24.IgnoreWrites(Vcp.Brightness);
+        h.Demo.Vg24.IgnoreWrites(Vcp.Contrast);
+
+        await h.Model.Profiles.ApplyAsync("stuck");
+        await h.SettleAsync();
+
+        Assert.Equal("dim", h.Settings.Current.SelectedProfile);
+        Assert.Equal(["dim"], Marked(h));
+
+        // The hotkey still moves on.
+        Assert.Equal("third", h.Profiles.Next()!.Id);
+    }
+
+    [Fact]
+    public async Task Without_a_stored_selection_the_matching_profile_is_shown()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "other", 90));
+        h.Profiles.Add(Make(h, "now", 20, contrast: h.Demo.Vg24.CurrentValue(Vcp.Contrast)));
+
+        h.Settings.Update(s => s with { SelectedProfile = null });
+        h.Vg24.Brightness!.SetFromUser(20);
+        await h.SettleAsync();
+        Assert.Equal(["now"], Marked(h));
+
+        h.Vg24.Brightness!.SetFromUser(25);
+        await h.SettleAsync();
+        Assert.Empty(Marked(h));
+        Assert.False(h.Profiles.IsSelectedChanged);
+        Assert.Equal("Choose a profile", h.Model.Profiles.Heading);
+    }
+
+    [Fact]
+    public async Task A_new_profile_is_selected_only_when_none_is()
+    {
+        using var h = await StartAsync();
+        uint contrast = h.Demo.Vg24.CurrentValue(Vcp.Contrast);
+        h.Profiles.Add(Make(h, "elsewhere", 90, contrast));
+        Assert.Null(h.Settings.Current.SelectedProfile);
+
+        h.Profiles.Add(Make(h, "first", 20, contrast));
+        Assert.Equal("first", h.Settings.Current.SelectedProfile);
+        Assert.Equal(["first"], Marked(h));
+
+        h.Profiles.Add(Make(h, "second", 20, contrast));
+        Assert.Equal("first", h.Settings.Current.SelectedProfile);
+        Assert.Equal(["first"], Marked(h));
+    }
+
+    [Fact]
+    public async Task Deleting_the_selected_profile_falls_back_to_the_matching_one()
+    {
+        using var h = await StartAsync();
+        h.Profiles.Add(Make(h, "dim", 5));
+        h.Profiles.Add(Make(h, "night", 5));
+        await h.Model.Profiles.ApplyAsync("night");
+        await h.SettleAsync();
+
+        h.Model.Profiles.Delete("night");
+
+        Assert.Null(h.Settings.Current.SelectedProfile);
+        Assert.Equal(["dim"], Marked(h));
     }
 
     [Fact]

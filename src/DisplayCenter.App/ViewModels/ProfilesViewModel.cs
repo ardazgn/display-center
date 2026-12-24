@@ -35,7 +35,11 @@ internal sealed class ProfileItemViewModel : ObservableObject
     /// <summary>Which monitors and settings it holds, one monitor per line.</summary>
     public string Summary { get; private set; } = "";
 
+    /// <summary>The selected profile; only one is at a time.</summary>
     public bool IsActive { get; private set; }
+
+    /// <summary>Selected, but the monitors are no longer set as it says.</summary>
+    public bool IsChanged { get; private set; }
 
     public bool IsApplying { get; private set; }
 
@@ -45,7 +49,7 @@ internal sealed class ProfileItemViewModel : ObservableObject
 
     /// <summary>The line beside the name; empty most of the time.</summary>
     public string StateText => IsApplying ? ViewModelContext.Text["Profiles.Applying"]
-        : IsActive ? ViewModelContext.Text["Profiles.Active"]
+        : IsActive ? ViewModelContext.Text[IsChanged ? "Profiles.ActiveChanged" : "Profiles.Active"]
         : "";
 
     public string AccessibleName => StateText.Length == 0 ? Name : $"{Name}, {StateText}";
@@ -84,11 +88,12 @@ internal sealed class ProfileItemViewModel : ObservableObject
         OnPropertyChanged(string.Empty);
     }
 
-    public void SetState(bool active, bool applying)
+    public void SetState(bool active, bool changed, bool applying)
     {
-        if (active != IsActive || applying != IsApplying)
+        if (active != IsActive || changed != IsChanged || applying != IsApplying)
         {
             IsActive = active;
+            IsChanged = changed;
             IsApplying = applying;
             OnPropertyChanged(string.Empty);
         }
@@ -145,6 +150,7 @@ internal sealed class ProfilesViewModel : ObservableObject
             Report(report);
             RefreshState();
         };
+        profiles.SelectedChanged += (_, _) => RefreshState();
         context.Monitors.MonitorsChanged += (_, _) => Sync();
         context.Monitors.ValueChanged += (_, _) => RefreshState();
         Localizer.Instance.LanguageChanged += (_, _) =>
@@ -176,12 +182,16 @@ internal sealed class ProfilesViewModel : ObservableObject
                 return text.Format("Profiles.HeadingApplying", applying.Name);
             }
 
-            string active = string.Join(", ", Items.Where(i => i.IsActive).Select(i => i.Name));
-            return active.Length == 0
-                ? text["Profiles.HeadingNone"]
-                : text.Format("Profiles.HeadingSelected", active);
+            return Items.FirstOrDefault(i => i.IsActive) is { } selected
+                ? text.Format("Profiles.HeadingSelected", selected.Name)
+                : text["Profiles.HeadingNone"];
         }
     }
+
+    /// <summary>The tooltip of the heading; it says so when settings differ from the selected profile.</summary>
+    public string HeadingTip => Items.Any(i => i.IsChanged) && !Items.Any(i => i.IsApplying)
+        ? $"{Heading}\n{ViewModelContext.Text["Profiles.ChangedHint"]}"
+        : Heading;
 
     /// <summary>Set while a profile is being made or changed; the page shows it instead of the list.</summary>
     public ProfileEditorViewModel? Editor
@@ -355,13 +365,16 @@ internal sealed class ProfilesViewModel : ObservableObject
             return;
         }
 
-        var active = _profiles.FindAllActive().Select(p => p.Id).ToHashSet();
+        string? selected = _profiles.Selected?.Id;
+        bool changed = _profiles.IsSelectedChanged;
         foreach (var item in Items)
         {
-            item.SetState(active.Contains(item.Id), item.Id == _profiles.ApplyingId);
+            bool active = item.Id == selected;
+            item.SetState(active, active && changed, item.Id == _profiles.ApplyingId);
         }
 
         OnPropertyChanged(nameof(Heading));
+        OnPropertyChanged(nameof(HeadingTip));
     }
 
     private void Report(ProfileReport? report)

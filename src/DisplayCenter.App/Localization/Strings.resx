@@ -184,7 +184,9 @@
   <data name="Profiles.Unreadable" xml:space="preserve"><value>The profile file cannot be opened right now, so it is left untouched.</value></data>
   <data name="Profiles.Apply" xml:space="preserve"><value>Apply</value></data>
   <data name="Profiles.Applying" xml:space="preserve"><value>Applying…</value></data>
-  <data name="Profiles.Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Profiles.Active" xml:space="preserve"><value>Selected</value></data>
+  <data name="Profiles.ActiveChanged" xml:space="preserve"><value>Selected, settings changed since</value></data>
+  <data name="Profiles.ChangedHint" xml:space="preserve"><value>Some settings differ from the profile. Click it to set them again.</value></data>
   <data name="Profiles.Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Profiles.Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Profiles.MoveUp" xml:space="preserve"><value>Move up</value></data>

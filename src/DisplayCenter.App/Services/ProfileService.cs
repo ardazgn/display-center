@@ -11,6 +11,7 @@ namespace DisplayCenter.App.Services;
 internal sealed class ProfileService
 {
     private readonly ProfileStore _store;
+    private readonly SettingsService _settings;
     private readonly ProfileApplier _applier;
     private readonly MonitorService _monitors;
     private readonly IUiDispatcher _ui;
@@ -20,12 +21,14 @@ internal sealed class ProfileService
 
     public ProfileService(
         ProfileStore store,
+        SettingsService settings,
         MonitorService monitors,
         IUiDispatcher ui,
         Log log,
         ProfileApplierOptions? options = null)
     {
         _store = store;
+        _settings = settings;
         _monitors = monitors;
         _ui = ui;
         _log = log;
@@ -42,6 +45,9 @@ internal sealed class ProfileService
     /// <summary>A profile started to be applied, or the last one finished.</summary>
     public event EventHandler? ApplyingChanged;
 
+    /// <summary>Another profile was selected. It may come without any value changing.</summary>
+    public event EventHandler? SelectedChanged;
+
     /// <summary>
     /// The newest apply, or the profile at start, finished; runs that were superseded do not report.
     /// </summary>
@@ -54,11 +60,23 @@ internal sealed class ProfileService
     /// <summary>The profile being applied, or null.</summary>
     public string? ApplyingId { get; private set; }
 
-    /// <summary>The profile the monitors are set to now, or null.</summary>
-    public Profile? FindActive() => ProfileMatcher.FindActive(Profiles, Snapshots());
+    /// <summary>
+    /// The profile applied last, whatever was changed since; without one, the profile the monitors are set to.
+    /// Null if there is neither.
+    /// </summary>
+    public Profile? Selected => Stored ?? ProfileMatcher.FindActive(Profiles, Snapshots());
 
-    /// <summary>That one, and any other that sets the monitors the same way.</summary>
-    public IReadOnlyList<Profile> FindAllActive() => ProfileMatcher.FindAllActive(Profiles, Snapshots());
+    /// <summary>A profile is selected and a monitor is known to be set to something else.</summary>
+    public bool IsSelectedChanged => Selected is { } selected && ProfileMatcher.Differs(selected, Snapshots());
+
+    private Profile? Stored => _settings.Current.SelectedProfile is { } id ? Find(id) : null;
+
+    /// <summary>The profiles for the tray menu, the selected one checked.</summary>
+    public IReadOnlyList<TrayProfile> TrayProfiles()
+    {
+        string? selected = Selected?.Id;
+        return [.. Profiles.Select(p => new TrayProfile(p.Id, p.Name, p.Id == selected))];
+    }
 
     private MonitorSnapshot[] Snapshots() =>
         [.. _monitors.Monitors
@@ -67,9 +85,9 @@ internal sealed class ProfileService
 
     public Profile? Find(string id) => Profiles.FirstOrDefault(p => p.Id == id);
 
-    /// <summary>The profile after the one being applied, shown as active or applied last.</summary>
+    /// <summary>The profile after the one being applied, applied last or selected.</summary>
     public Profile? Next() =>
-        ProfileMatcher.Next(Profiles, ApplyingId ?? FindActive()?.Id ?? _lastApplied);
+        ProfileMatcher.Next(Profiles, ApplyingId ?? _lastApplied ?? Selected?.Id);
 
     /// <returns>The stored profile, or null if it could not be saved.</returns>
     public Profile? Add(Profile profile)
@@ -80,6 +98,13 @@ internal sealed class ProfileService
             added = _store.Add(profile);
             return true;
         });
+
+        // A new profile is made from what the monitors are set to.
+        if (added is not null && Stored is null && ProfileMatcher.IsActive(added, Snapshots()))
+        {
+            Select(added.Id);
+        }
+
         return added;
     }
 
@@ -87,7 +112,25 @@ internal sealed class ProfileService
 
     public bool Move(string id, int index) => Save(() => _store.Move(id, index));
 
-    public bool Delete(string id) => Save(() => _store.Delete(id));
+    public bool Delete(string id) => Save(() =>
+    {
+        if (!_store.Delete(id))
+        {
+            return false;
+        }
+
+        if (_lastApplied == id)
+        {
+            _lastApplied = null;
+        }
+
+        if (_settings.Current.SelectedProfile == id)
+        {
+            _settings.Update(s => s with { SelectedProfile = null });
+        }
+
+        return true;
+    });
 
     /// <returns>The report, or null if there is no such profile or another one was started meanwhile.</returns>
     public async Task<ProfileReport?> ApplyAsync(string id)
@@ -128,6 +171,11 @@ internal sealed class ProfileService
             }
 
             ApplyingId = null;
+            if (report is not null && Took(report))
+            {
+                Select(id);
+            }
+
             ApplyingChanged?.Invoke(this, EventArgs.Empty);
             if (report is not null)
             {
@@ -142,13 +190,29 @@ internal sealed class ProfileService
     /// it, and is not shown as a profile being applied. An empty report if it could not run.
     /// </summary>
     /// <param name="what">Who asked, for the log.</param>
+    /// <param name="select">
+    /// The stored profile to select if any of it took and the user has applied none meanwhile; null to leave the
+    /// selection alone.
+    /// </param>
     public async Task<ProfileReport> ApplyBehindAsync(
-        Profile profile, IReadOnlyList<ProfileTarget> targets, string what)
+        Profile profile, IReadOnlyList<ProfileTarget> targets, string what, string? select = null)
     {
+        int generation = Volatile.Read(ref _generation);
         try
         {
             var report = await _applier.ApplyBehindAsync(profile, targets).ConfigureAwait(false);
             LogMisses(what, report);
+            if (select is not null && Took(report))
+            {
+                _ui.Post(() =>
+                {
+                    if (generation == _generation)
+                    {
+                        Select(select);
+                    }
+                });
+            }
+
             return report;
         }
         catch (Exception e)
@@ -160,6 +224,27 @@ internal sealed class ProfileService
 
     /// <summary>Tells the listeners what an apply made here did. UI thread.</summary>
     public void ReportApplied(ProfileReport report) => Applied?.Invoke(this, report);
+
+    /// <summary>At least one setting is now as asked.</summary>
+    private static bool Took(ProfileReport report) => report.Monitors.Any(
+        m => m.Settings.Any(s => s.Result is SettingResult.Applied or SettingResult.AlreadySet));
+
+    /// <summary>UI thread.</summary>
+    private void Select(string id)
+    {
+        // It may have been deleted while it was being applied.
+        if (Find(id) is null)
+        {
+            return;
+        }
+
+        _lastApplied = id;
+        if (_settings.Current.SelectedProfile != id)
+        {
+            _settings.Update(s => s with { SelectedProfile = id });
+            SelectedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     private void LogMisses(string what, ProfileReport report)
     {

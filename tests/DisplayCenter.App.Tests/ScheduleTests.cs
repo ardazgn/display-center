@@ -339,6 +339,67 @@ public sealed class ScheduleTests
         Assert.Equal(writes, h.WriteCount);
     }
 
+    private static Profile Cinema(Harness h, uint brightness) => new()
+    {
+        Id = "p" + brightness,
+        Name = "Cinema " + brightness,
+        Monitors = [new(h.Vg24.Managed.Id, "VG24V", new Dictionary<string, uint> { [Ids.Brightness] = brightness })],
+    };
+
+    [Fact]
+    public async Task A_brightness_entry_leaves_the_applied_profile_selected()
+    {
+        using var h = await Started();
+        h.Profiles.Add(Cinema(h, 10));
+        await h.Model.Profiles.ApplyAsync("p10");
+        await h.SettleAsync();
+        string heading = h.Model.Profiles.Heading;
+        Add(h, Entry("Day", 8, 20));
+
+        h.Model.Schedule.SetEnabledFromUser(true);
+        await Settle(h);
+
+        Assert.Equal(20u, Brightness(h, h.Vg24));
+        Assert.Equal("p10", h.Profiles.Selected!.Id);
+        Assert.True(h.Profiles.IsSelectedChanged);
+        Assert.Equal(heading, h.Model.Profiles.Heading);
+    }
+
+    [Fact]
+    public async Task An_entry_with_a_profile_selects_it()
+    {
+        using var h = await Started();
+        h.Profiles.Add(Cinema(h, 10));
+        h.Profiles.Add(Cinema(h, 5));
+        await h.Model.Profiles.ApplyAsync("p10");
+        await h.SettleAsync();
+        Add(h, new ScheduleEntry { Id = "a", Time = new(8, 0), ProfileId = "p5" });
+
+        h.Model.Schedule.SetEnabledFromUser(true);
+        await Settle(h);
+
+        Assert.Equal("Selected profile: Cinema 5", h.Model.Profiles.Heading);
+        Assert.False(h.Profiles.IsSelectedChanged);
+    }
+
+    [Fact]
+    public async Task A_profile_the_user_applies_during_a_schedule_run_stays_selected()
+    {
+        using var h = await Started();
+        h.Profiles.Add(Cinema(h, 10));
+        h.Profiles.Add(Cinema(h, 5));
+        Add(h, new ScheduleEntry { Id = "a", Time = new(8, 0), ProfileId = "p5" });
+        h.Demo.Vg24.Latency = TimeSpan.FromMilliseconds(100);
+
+        h.Model.Schedule.SetEnabledFromUser(true);
+        var applied = h.Model.Profiles.ApplyAsync("p10");
+        await applied;
+        h.Demo.Vg24.Latency = TimeSpan.Zero;
+        await Settle(h);
+
+        Assert.Equal("p10", h.Settings.Current.SelectedProfile);
+    }
+
     [Fact]
     public async Task Linked_brightness_takes_the_new_level()
     {

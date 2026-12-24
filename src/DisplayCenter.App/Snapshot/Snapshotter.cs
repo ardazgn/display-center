@@ -91,7 +91,7 @@ internal static class Snapshotter
         var probe = new FixedProbe();
         var context = new ViewModelContext(monitors, settings, ui, probe, new NoClipboard(), log);
         var store = new ProfileStore(Path.Combine(state, "profiles.json"));
-        var profiles = new ProfileService(store, monitors, ui, log);
+        var profiles = new ProfileService(store, settings, monitors, ui, log);
         var registrar = new FixedRegistrar();
         using var hotkeys = new HotkeyService(registrar, new FixedLayouts(), settings, log);
         var startup = new StartupService(new MemoryRunRegistry(), @"C:\Apps\DisplayCenter.exe", log);
@@ -448,6 +448,21 @@ internal static class Snapshotter
             await Page("profiles-list", vm);
             await Shot("flyout-profiles", flyoutView);
             vm.Items[1].Shortcut.Clear();
+
+            // The selected profile stays when a setting of it is changed afterwards.
+            var dimmed = Monitor("AUS27EA");
+            var before = dimmed.Brightness!.SliderValue;
+            async Task Dim(double value)
+            {
+                dimmed.Brightness!.SetFromUser(value);
+                await dimmed.Managed.Session.FlushAsync();
+                await SettleAsync();
+            }
+
+            await Dim(before + 10);
+            await Page("profiles-changed", vm);
+            await Shot("flyout-profile-changed", flyoutView);
+            await Dim(before);
 
             main.Settings.SetStartupProfile(main.Settings.StartupProfiles[1]);
             await Page("settings-startup-profile", main.Settings);

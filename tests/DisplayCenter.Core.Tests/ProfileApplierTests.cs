@@ -371,6 +371,13 @@ public class ProfileApplierTests
         Assert.False(ProfileMatcher.IsActive(other, now));
         Assert.False(ProfileMatcher.IsActive(For(session, (Ids.Gamma, 0x7800)), now));
         Assert.False(ProfileMatcher.IsActive(broad, []));
+
+        Assert.True(ProfileMatcher.Differs(other, now));
+        Assert.False(ProfileMatcher.Differs(narrow, now));
+        Assert.False(ProfileMatcher.Differs(other, []));
+        MonitorSnapshot[] unread =
+            [.. now.Select(m => m with { Features = [.. m.Features.Select(f => f with { State = FeatureState.Unknown })] })];
+        Assert.False(ProfileMatcher.Differs(other, unread));
         Assert.Equal("narrow", ProfileMatcher.FindActive([broad, other, narrow], now)!.Id);
     }
 

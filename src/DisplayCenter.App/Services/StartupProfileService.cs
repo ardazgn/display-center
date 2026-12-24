@@ -139,8 +139,11 @@ internal sealed class StartupProfileService : IDisposable
             return;
         }
 
+        // A profile the schedule has in force is the one to show, not this one.
+        string? select = _schedule.InForce is { ProfileId: not null } ? null : stored.Id;
         _pending++;
-        var run = ApplyAsync(new Profile { Id = stored.Id, Name = stored.Name, Monitors = monitors }, targets);
+        var run = ApplyAsync(
+            new Profile { Id = stored.Id, Name = stored.Name, Monitors = monitors }, targets, select);
         Running = Running.IsCompleted ? run : Task.WhenAll(Running, run);
     }
 
@@ -157,10 +160,10 @@ internal sealed class StartupProfileService : IDisposable
             .Monitors.ToDictionary(m => m.Id, m => m.Settings);
     }
 
-    private async Task ApplyAsync(Profile profile, IReadOnlyList<ProfileTarget> targets)
+    private async Task ApplyAsync(Profile profile, IReadOnlyList<ProfileTarget> targets, string? select)
     {
         var report = await _profiles
-            .ApplyBehindAsync(profile, targets, "Profile at start")
+            .ApplyBehindAsync(profile, targets, "Profile at start", select)
             .ConfigureAwait(false);
         _ui.Post(() => Report(report));
     }

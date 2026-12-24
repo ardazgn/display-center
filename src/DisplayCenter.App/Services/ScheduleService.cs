@@ -315,7 +315,7 @@ internal sealed class ScheduleService : IDisposable
         if (entry.ProfileId is null || stored is not null)
         {
             report = await _profiles
-                .ApplyBehindAsync(ScheduledSettings.Build(entry, targets, stored), targets, "Schedule")
+                .ApplyBehindAsync(ScheduledSettings.Build(entry, targets, stored), targets, "Schedule", entry.ProfileId)
                 .ConfigureAwait(false);
         }
         else

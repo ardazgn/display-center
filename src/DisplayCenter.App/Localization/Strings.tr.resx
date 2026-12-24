@@ -184,7 +184,9 @@
   <data name="Profiles.Unreadable" xml:space="preserve"><value>Profil dosyası şu anda açılamıyor, bu yüzden dokunulmadı.</value></data>
   <data name="Profiles.Apply" xml:space="preserve"><value>Uygula</value></data>
   <data name="Profiles.Applying" xml:space="preserve"><value>Uygulanıyor…</value></data>
-  <data name="Profiles.Active" xml:space="preserve"><value>Etkin</value></data>
+  <data name="Profiles.Active" xml:space="preserve"><value>Seçili</value></data>
+  <data name="Profiles.ActiveChanged" xml:space="preserve"><value>Seçili, ayarları sonra değişti</value></data>
+  <data name="Profiles.ChangedHint" xml:space="preserve"><value>Bazı ayarlar profildekinden farklı. Yeniden uygulamak için profile tıkla.</value></data>
   <data name="Profiles.Edit" xml:space="preserve"><value>Düzenle</value></data>
   <data name="Profiles.Delete" xml:space="preserve"><value>Sil</value></data>
   <data name="Profiles.MoveUp" xml:space="preserve"><value>Yukarı taşı</value></data>

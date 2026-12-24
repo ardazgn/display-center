@@ -111,7 +111,7 @@
                     <TextBlock Style="{StaticResource MutedText}" Margin="0,0,8,8" Text="{Binding Profiles.Heading}"
                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
                         <TextBlock.ToolTip>
-                            <ToolTip Content="{Binding Profiles.Heading}" />
+                            <ToolTip Content="{Binding Profiles.HeadingTip}" />
                         </TextBlock.ToolTip>
                     </TextBlock>
                     <ScrollViewer MaxHeight="152" VerticalScrollBarVisibility="Auto" Focusable="False">
